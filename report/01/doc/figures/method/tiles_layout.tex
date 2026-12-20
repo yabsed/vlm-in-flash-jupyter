@@ -1,0 +1,108 @@
+\documentclass[border=6pt]{standalone}
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage[HWP]{dhucs-interword}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc}
+
+\definecolor{redcol}{HTML}{C93B2B}
+
+\begin{document}
+\begin{tikzpicture}[
+    >=Latex,
+    lbl/.style={font=\footnotesize, text=black},
+    idx/.style={font=\scriptsize, text=black}
+]
+
+\def\W{9.00} % 5 tiles x 1.80 (40 bars x 0.225; exactly 8 bars/tile, 4 bars/half-tile)
+\def\B{1.80}
+\def\d{0.90}
+
+% =========================================================
+% Top: Row importance profile v_i (40 bars, 8 per tile)
+%      Two clusters centered on T_1 boundaries (x = 3.6 and x = 7.2)
+% =========================================================
+\node[lbl, anchor=east] at (-0.25, 1.48) {행 중요도 $v_i$};
+\draw[line width=0.75pt, draw=black] (0, 1.00) -- (\W, 1.00);
+
+% 40 impulse bars (width 0.14, step 0.225) across [0, 9.0]
+% Peak 1: bars 13..18 straddling x = 3.60 (between bar 15 and bar 16)
+%         fully inside T_2 tile [2.70, 4.50] (bars 12..19)
+% Peak 2: bars 29..34 straddling x = 7.20 (between bar 31 and bar 32)
+%         fully inside T_2 tile [6.30, 8.10] (bars 28..35)
+\foreach \i/\h in {
+    0/0.14,  1/0.18,  2/0.12,  3/0.19,  4/0.15,  5/0.13,  6/0.17,  7/0.14,
+    8/0.16,  9/0.13, 10/0.15, 11/0.18, 12/0.20,
+   13/0.42, 14/0.72, 15/0.92, 16/0.98, 17/0.80, 18/0.48,
+   19/0.19, 20/0.14, 21/0.16, 22/0.13, 23/0.18, 24/0.15, 25/0.17, 26/0.14, 27/0.16, 28/0.20,
+   29/0.48, 30/0.80, 31/0.98, 32/0.92, 33/0.72, 34/0.42,
+   35/0.18, 36/0.14, 37/0.17, 38/0.13, 39/0.15
+} {
+    \pgfmathsetmacro{\xc}{(\i + 0.5)*0.225}
+    \fill[black] (\xc-0.068, 1.00) rectangle (\xc+0.068, 1.00+\h);
+}
+
+% Crisp dotted guidelines passing through the exact center gap of each peak to T_1 boundaries
+\draw[densely dotted, line width=0.65pt, draw=black!55] (3.60, 2.08) -- (3.60, 0.24);
+\draw[densely dotted, line width=0.65pt, draw=black!55] (7.20, 2.08) -- (7.20, 0.24);
+
+% Axis endpoints 0 and N
+\node[idx, above=1pt] at (0, 2.06) {$0$};
+\node[idx, above=1pt] at (\W, 2.06) {$N$};
+
+% =========================================================
+% Middle: Grid T_1 (starts at 0): 5 full tiles of width B
+%   Top-2 tiles by area: [3.6, 5.4] and [5.4, 7.2] (both cut peaks across boundary)
+% =========================================================
+\node[lbl, anchor=east] at (-0.25, 0.00) {배치 $\mathcal T_1$};
+\foreach \k/\sel in {0/0, 1/0, 2/1, 3/1, 4/0} {
+    \pgfmathsetmacro{\xa}{\k*\B}
+    \pgfmathsetmacro{\xb}{(\k+1)*\B}
+    \ifnum\sel=1
+        \fill[redcol] (\xa,-0.24) rectangle (\xb,0.24);
+    \else
+        \fill[white] (\xa,-0.24) rectangle (\xb,0.24);
+    \fi
+    \draw[line width=0.85pt, draw=black] (\xa,-0.24) rectangle (\xb,0.24);
+}
+% Tile length B dimension indicator
+\draw[<->, line width=0.6pt, draw=black] (0.03, 0.42) -- (\B-0.03, 0.42)
+    node[midway, above=1pt, idx] {$B$};
+
+% =========================================================
+% Bottom: Grid T_2 (shifted by d = floor(B/2)): 4 full tiles
+%   Top-2 tiles by area: [2.7, 4.5] and [6.3, 8.1] (capture BOTH peaks whole!)
+% =========================================================
+\node[lbl, anchor=east] at (-0.25, -1.04) {배치 $\mathcal T_2$};
+
+% Leading and trailing half-tile dashed offsets
+\draw[line width=0.7pt, dashed, draw=black] (0,-1.28) rectangle (\d,-0.80);
+\draw[line width=0.7pt, dashed, draw=black] (8.10,-1.28) rectangle (\W,-0.80);
+
+\foreach \k/\sel in {0/0, 1/1, 2/0, 3/1} {
+    \pgfmathsetmacro{\xa}{\d + \k*\B}
+    \pgfmathsetmacro{\xb}{\d + (\k+1)*\B}
+    \ifnum\sel=1
+        \fill[redcol] (\xa,-1.28) rectangle (\xb,-0.80);
+    \else
+        \fill[white] (\xa,-1.28) rectangle (\xb,-0.80);
+    \fi
+    \draw[line width=0.85pt, draw=black] (\xa,-1.28) rectangle (\xb,-0.80);
+}
+
+% Half-tile shift d indicator
+\draw[<->, line width=0.6pt, draw=black] (0.02,-1.44) -- (\d-0.02,-1.44)
+    node[midway, below=2pt, idx] {$d=\lfloor B/2\rfloor$};
+
+% Compact inline legend aligned cleanly on the same bottom band
+\fill[redcol] (4.70, -1.78) rectangle (5.08, -1.56);
+\draw[line width=0.75pt, draw=black] (4.70, -1.78) rectangle (5.08, -1.56);
+\node[idx, anchor=west] at (5.18, -1.67) {선택 타일 (상위 $K$개)};
+
+\fill[white] (7.80, -1.78) rectangle (8.18, -1.56);
+\draw[line width=0.75pt, draw=black] (7.80, -1.78) rectangle (8.18, -1.56);
+\node[idx, anchor=west] at (8.28, -1.67) {비선택};
+
+\end{tikzpicture}
+\end{document}

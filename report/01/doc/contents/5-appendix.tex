@@ -1,4 +1,4 @@
-\chapter*{부록: 재현 자료}\label{chap:appendix}
+\chapter*{부록: 재현 자료}
 \addcontentsline{toc}{chapter}{부록: 재현 자료}
 
 % Tables in the appendix are numbered A.1, A.2, ...
@@ -11,9 +11,9 @@
 \url{https://github.com/yabsed/vlm-in-flash-jupyter}
 \end{center}
 
-Neuron Chunking의 Chunk Greedy와 SSD reader에는 원 논문의 공개 구현\footnote{\url{https://github.com/snuhcs/vlm-flash}}을 사용하였다.
+Neuron Chunking의 Chunk Greedy, hot--cold 순서 계산, SSD reader에는 원 논문의 공개 구현\footnote{\url{https://github.com/snuhcs/vlm-flash}}을 사용하였다.
 
-각 절의 결과를 생성한 노트북은 표~\ref{tab:notebooks}\과 같다. 모든 절의 측정 자료와 노트북은 이 저장소의 \texttt{results}(노트북)와 \texttt{jetson}(Jetson Orin Nano) 폴더에 동일한 하위 경로로 정리되어 있다(단, 요약 노트북인 \texttt{02\_06}과 \texttt{03\_05}는 \texttt{results/}에 있으며 \texttt{jetson/}의 표 수치는 해당 폴더의 CSV에서 동일한 식으로 계산하였다).
+각 절의 결과를 생성한 노트북은 표~\ref{tab:notebooks}\과 같다. 노트북과 Jetson Orin Nano의 자료는 저장소의 \texttt{results/}와 \texttt{jetson/} 폴더에 같은 하위 경로로 들어 있다. 수치 요약 노트북인 \texttt{02\_06}과 \texttt{03\_05}는 \texttt{results/}에, \texttt{05\_04}는 \texttt{jetson/}에 있으며 반대쪽 장치의 표 수치도 저장된 CSV에서 같은 식으로 계산하였다.
 
 \begin{table}[htbp]
     \centering
@@ -37,6 +37,11 @@ Neuron Chunking의 Chunk Greedy와 SSD reader에는 원 논문의 공개 구현\
                               & \texttt{03/03\_02\_measure\_latency} & 선택·읽기 시간 측정 \\
                               & \texttt{03/03\_03\_compare\_methods} & 그림~\ref{fig:real-selection}--\ref{fig:real-wall}, 표~\ref{tab:real-diff} \\
                               & \texttt{03/03\_05\_report\_numbers} & 표~\ref{tab:real-50} \\
+        \midrule
+        \ref{sec:exp-vlm}     & \texttt{05/05\_01\_calibrate} & Hot--cold 순서와 projection별 행 예산 \\
+                              & \texttt{05/05\_02\_run\_vlm} & VLM 실행, 정확도와 프레임당 시간 측정 \\
+                              & \texttt{05/05\_03\_accuracy\_latency} & 그림~\ref{fig:vlm-results}, 표~\ref{tab:vlm-summary} \\
+                              & \texttt{05/05\_04\_report\_numbers} & 쌍별 정확도 차이와 시간 비율 \\
         \bottomrule
     \end{tabular}
 \end{table}

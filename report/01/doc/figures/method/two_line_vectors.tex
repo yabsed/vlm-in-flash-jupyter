@@ -1,0 +1,137 @@
+\documentclass[border=6pt]{standalone}
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage[HWP]{dhucs-interword}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc}
+
+\definecolor{shortcol}{HTML}{1F6FEB}
+\definecolor{longcol}{HTML}{C93B2B}
+\definecolor{curvecol}{HTML}{222222}
+\definecolor{guidecol}{HTML}{777777}
+
+\begin{document}
+\begin{tikzpicture}[
+    >=Latex,
+    axis/.style={->, line width=0.65pt, draw=black!85},
+    guide/.style={dashed, line width=0.55pt, draw=guidecol},
+    lbl/.style={font=\footnotesize},
+    sublbl/.style={font=\small}
+]
+
+% =========================================================
+% Panel (a): Throughput saturation
+% =========================================================
+\begin{scope}[xshift=0cm]
+    % Axes
+    \draw[axis] (0,0) -- (3.85,0);
+    \draw[axis] (0,0) -- (0,3.05) node[above, lbl] {처리량};
+    \node[lbl] at (1.92,-0.68) {구간 길이 $\ell$};
+
+    % Guidelines at saturation point ell_0 = 1.20, plateau y = 2.15
+    \draw[guide] (1.20,0) -- (1.20,2.15);
+    \draw[guide] (0,2.15) -- (1.20,2.15);
+    \draw[line width=0.6pt] (1.20,0.06) -- (1.20,-0.06) node[below, lbl] {$\ell_0$};
+
+    % Rising curve (0 to ell_0) + saturated plateau (ell_0 onward)
+    \draw[line width=1.1pt, curvecol]
+        (0,0) .. controls (0.28,1.45) and (0.78,2.15) .. (1.20,2.15);
+    \draw[line width=1.35pt, longcol] (1.20,2.15) -- (3.50,2.15);
+    \fill[curvecol] (1.20,2.15) circle (1.5pt);
+
+    \node[lbl, text=longcol, above] at (2.35,2.18) {처리량 포화};
+
+    % Subcaption
+    \node[sublbl] at (1.92,-1.20) {(a) 구간 길이에 따른 처리량};
+\end{scope}
+
+% Transition arrow (a) -> (b)
+\draw[->, line width=0.8pt, draw=black!55] (4.12,1.45) -- (4.77,1.45);
+
+% =========================================================
+% Panel (b): Two-line latency & chunk vectors (|C|, L(C))
+% Exact parameters: ell_0 = 1.20, alpha = 0.50, lambda = 0.38
+%   lambda * ell_0 = 0.456
+%   T_2L(ell) = 0.456 + 0.12 * ell  (0 < ell < 1.20)
+%   T_2L(ell) = 0.50 * ell          (ell >= 1.20)
+%   Short vector: ell_s = 0.60 -> (0.60, 0.528)
+%   Long vector:  ell_L = 2.30 -> (2.30, 1.150)
+% =========================================================
+\begin{scope}[xshift=5.35cm]
+    % Axes
+    \draw[axis] (0,0) -- (3.85,0);
+    \draw[axis] (0,0) -- (0,3.05) node[above, lbl] {읽기 비용 $T_{\mathrm{2L}}(\ell)$};
+    \node[lbl] at (1.92,-0.68) {구간 길이 $\ell$};
+
+    % Origin-ray extension and breakpoint guides
+    \draw[guide] (0,0) -- (1.20,0.60);
+    \draw[guide] (1.20,0) -- (1.20,0.60);
+    \draw[line width=0.6pt] (1.20,0.06) -- (1.20,-0.06) node[below, lbl] {$\ell_0$};
+    \draw[line width=0.6pt] (0.06,0.456) -- (-0.06,0.456) node[left, lbl] {$\lambda\ell_0$};
+
+    % Two-line curve
+    \draw[line width=1.15pt, curvecol] (0,0.456) -- (1.20,0.60) -- (3.50,1.75);
+    \node[lbl, curvecol, above left] at (3.52,1.78) {$T_{\mathrm{2L}}(\ell)$};
+
+    % Short chunk vector (0,0) -> (0.60, 0.528)
+    \draw[->, line width=1.15pt, shortcol] (0,0) -- (0.60,0.528);
+    \node[lbl, text=shortcol, above right, inner sep=1pt] at (0.14,0.68) {$|C|<\ell_0$};
+
+    % Long chunk vector parallel to minimum-slope ray (slight visual offset so dashed ray stays visible)
+    \draw[->, line width=1.2pt, longcol] (0.07,-0.045) -- (2.37,1.105);
+    \node[lbl, text=longcol, below right, align=left, inner sep=1pt] at (1.72,0.74) {$|C|\ge\ell_0$\\[-1pt]최소 기울기 $\alpha$};
+
+    % Curve endpoints & breakpoint dots on top
+    \fill[white] (0,0.456) circle (1.5pt);
+    \draw[line width=0.75pt, curvecol] (0,0.456) circle (1.5pt);
+    \fill[curvecol] (0,0) circle (1.4pt);
+    \fill[curvecol] (1.20,0.60) circle (1.6pt);
+
+    % Subcaption
+    \node[sublbl] at (1.92,-1.20) {(b) 구간 벡터 $\bigl(|C|,L(C)\bigr)$의 기울기};
+\end{scope}
+
+% Transition arrow (b) -> (c)
+\draw[->, line width=0.8pt, draw=black!55] (9.47,1.45) -- (10.12,1.45);
+
+% =========================================================
+% Panel (c): Vector sum up to row budget R = 3.0 (exact same scale!)
+%   Blue chain: 5 x (0.60, 0.528) -> (3.00, 2.64)
+%   Red chain:  (1.65, 0.825) + (1.35, 0.675) -> (3.00, 1.50) = (R, alpha R)
+% =========================================================
+\begin{scope}[xshift=10.80cm]
+    % Axes
+    \draw[axis] (0,0) -- (3.85,0);
+    \draw[axis] (0,0) -- (0,3.05) node[above, lbl] {누적 읽기 비용};
+    \node[lbl] at (1.92,-0.68) {누적 행 수};
+
+    % Target R = 3.0 and minimum cost alpha R = 1.50 guides
+    \draw[guide] (3.0,0) -- (3.0,2.64);
+    \draw[guide] (0,1.50) -- (3.0,1.50);
+    \draw[line width=0.6pt] (3.0,0.06) -- (3.0,-0.06) node[below, lbl] {$R$};
+    \draw[line width=0.6pt] (0.06,1.50) -- (-0.06,1.50) node[left, lbl] {$\alpha R$};
+
+    % Blue chain: 5 short chunk vectors (0.60, 0.528)
+    \foreach \k in {0,1,2,3,4} {
+        \pgfmathsetmacro{\xa}{0.60*\k}
+        \pgfmathsetmacro{\ya}{0.528*\k}
+        \pgfmathsetmacro{\xb}{0.60*(\k+1)}
+        \pgfmathsetmacro{\yb}{0.528*(\k+1)}
+        \draw[->, line width=1.05pt, shortcol] (\xa,\ya) -- (\xb,\yb);
+    }
+    \fill[shortcol] (3.00,2.64) circle (1.5pt);
+    \node[lbl, text=shortcol, above left, inner sep=1pt] at (2.42,2.22) {짧은 구간들의 합};
+
+    % Red chain: 2 long chunk vectors along y = alpha x
+    \draw[->, line width=1.25pt, longcol] (0,0) -- (1.65,0.825);
+    \draw[->, line width=1.25pt, longcol] (1.65,0.825) -- (3.00,1.50);
+    \fill[longcol] (3.00,1.50) circle (1.5pt);
+    \node[lbl, text=longcol, below right, inner sep=1pt] at (1.00,0.52) {긴 구간들의 합};
+
+    % Subcaption
+    \node[sublbl] at (1.92,-1.20) {(c) 예산 $R$까지의 구간 벡터 합};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

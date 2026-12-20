@@ -4,54 +4,52 @@
 
 \section{Neuron Chunking 문제의 최적해}\label{sec:single-chunk}
 
-\ref{sec:neuron-chunking}절의 Neuron Chunking 문제를 다시 생각해 보자.
+\ref{sec:objective}절의 Neuron Chunking 문제를 다시 생각해 보자.
 \[
 \max_{\substack{M\in\{0,1\}^N\\1\le\|M\|_1\le R}}
-\frac{I(M)}{\widehat L_{\mathrm{table}}(M)}.
+\frac{I(M)}{L(M)}.
 \]
 $1\le R\le N$이고, 모든 길이 $1\le\ell\le R$에 대해 $T[\ell]>0$이라 하자.
 
-행 예산 $1\le\|M\|_1\le R$ 아래에서 임의의 최적 mask $M^\star$를 생각하자. $\mathcal C(M^\star)$의 구간들은 선택된 행들을 분할하므로
+행 예산 $1\le\|M\|_1\le R$ 아래에서 임의의 최적 mask $M^\star$를 생각하자. $\mathcal C(M^\star)$의 각 구간 $C$에 대해 $L(C)=T[|C|]>0$이므로
 \[
 \begin{aligned}
-\frac{I(M^\star)}{\widehat L_{\mathrm{table}}(M^\star)}
+\frac{I(M^\star)}{L(M^\star)}
+&=
+\frac{\sum_{C\in\mathcal C(M^\star)}I(C)}{\sum_{C\in\mathcal C(M^\star)}L(C)}\\
 &=
 \sum_{C\in\mathcal C(M^\star)}
 \underbrace{
-\frac{T[|C|]}{\widehat L_{\mathrm{table}}(M^\star)}
+\frac{L(C)}{L(M^\star)}
 }_{w_C}
-\underbrace{
-\frac{\sum_{i\in C}v_i}{T[|C|]}
-}_{U(C)}\\
-&=
-\sum_{C\in\mathcal C(M^\star)}w_CU(C)
+\frac{I(C)}{L(C)}
 \le
-\max_{C\in\mathcal C(M^\star)}U(C).
+\max_{C\in\mathcal C(M^\star)}\frac{I(C)}{L(C)}.
 \end{aligned}
 \]
-$w_C>0$이고 $\sum_Cw_C=1$이므로, 전체 비율은 각 구간의 비율을 latency로 가중한 평균이다. 따라서 가장 큰 구간 비율을 넘을 수 없다.
+$w_C>0$이고 $\sum_Cw_C=1$이므로, 전체 비율은 각 구간의 비율을 읽기 비용으로 가중한 평균이다. 따라서 가장 큰 구간 비율을 넘을 수 없다.
 
-$U(C)$가 가장 큰 구간 $C^\star\in\mathcal C(M^\star)$만 남긴 mask를 $\widetilde M$이라 하자.
+비율 $I(C)/L(C)$가 가장 큰 구간을 $C^\star\in\mathcal C(M^\star)$라 하자. 단일 구간 mask $C^\star$는
+\[
+1\le|C^\star|\le\|M^\star\|_1\le R
+\]
+이므로 행 예산을 만족한다. 앞선 부등식에 의해 $C^\star$의 비율은 $M^\star$보다 작지 않고, $M^\star$의 최적성에 의해 더 클 수도 없다. 따라서 $C^\star$도 최적해다.
 
-\[1\le\|\widetilde M\|_1=|C^\star|\le\|M^\star\|_1\le R\]
-
-이므로 $\widetilde M$도 행 예산을 만족한다. 앞선 부등식에 의해 $\widetilde M$의 비율은 $M^\star$보다 작지 않고, $M^\star$의 최적성에 의해 더 클 수도 없다. 따라서 $\widetilde M$도 최적해다.
-
-따라서 단일 연속 구간으로 이루어진 최적해가 존재하며, 원래 문제는 길이가 $R$ 이하인 모든 연속 구간 중 $U(C)$를 최대화하는 구간을 찾는 문제가 된다.
+따라서 단일 연속 구간으로 이루어진 최적해가 존재하며, 원래 문제는 길이가 $R$ 이하인 모든 연속 구간 중 $I(C)/L(C)$를 최대화하는 구간을 찾는 문제가 된다.
 \[
 \max_{\substack{M\in\{0,1\}^N\\1\le\|M\|_1\le R}}
-\frac{I(M)}{\widehat L_{\mathrm{table}}(M)}
+\frac{I(M)}{L(M)}
 =
 \max_{\substack{1\le\ell\le R\\0\le j\le N-\ell}}
-U(C_{j,\ell}).
+\frac{I(C_{j,\ell})}{L(C_{j,\ell})}.
 \]
 오른쪽의 비교 대상은 후보 집합 $\mathcal G$에 한정되지 않는 모든 연속 구간이다.
 
-이 현상은 목적함수가 중요도와 지연시간의 비율인데 제약 조건이 행 수의 상한만 두어, 예산보다 적은 행을 읽어도 불이익이 없기 때문에 발생한다. 주어진 예산을 채워 중요도를 확보하면서도 읽기 시간을 줄이는 선택 전략을 평가하려면 읽을 행 수를 고정해야 한다. 따라서 본 논문에서는 정확히 $R$개의 행을 선택하는 다음 문제를 다룬다.
+이 현상은 목적함수가 비율인데 제약 조건은 행 수의 상한만 두어, 예산보다 적은 행을 읽어도 불이익이 없기 때문에 생긴다. 예산을 모두 쓰면서 여러 구간을 고르는 방법을 비교하려면 읽을 행 수를 고정해야 한다. 따라서 본 논문에서는 정확히 $R$개의 행을 선택하는 다음 문제를 다룬다.
 \[
 \boxed{
 \max_{\substack{M\in\{0,1\}^N\\\|M\|_1=R}}
-\frac{I(M)}{\widehat L(M)}.
+\frac{I(M)}{L(M)}.
 }
 \]
 
@@ -59,12 +57,12 @@ U(C_{j,\ell}).
 
 \subsection{연속 구간의 읽기 비용}\label{sec:two-line-chunk}
 
-SSD의 처리량은 요청 크기가 증가함에 따라 증가하다가 일정 수준에서 포화되는 경향을 보인다. 포화 구간의 행당 읽기 비용을 $\alpha>0$라 두면, 길이가 $\ell$행인 I/O 요청의 지연시간을 다음과 같이 근사할 수 있다.
+SSD의 처리량은 요청 크기가 증가함에 따라 증가하다가 일정 수준에서 포화된다. 포화 구간의 행당 읽기 비용을 $\alpha>0$라 두면, 길이가 $\ell$행인 I/O 요청의 지연시간을 다음과 같이 근사할 수 있다.
 \[
 T[\ell]=\alpha\ell,
 \qquad \ell\gg1.
 \]
-작은 요청에서의 처리량 감소를 함께 반영하기 위해, 본 연구에서는 측정표 $T[\ell]$를 다음의 two-line 모델로 근사한다.
+작은 요청에서의 처리량 감소를 함께 반영하기 위해, 본 논문에서는 측정표 $T[\ell]$을 다음의 two-line 모델로 근사한다.
 
 길이가 $\ell$행인 구간의 비용을 $T_{\mathrm{2L}}(\ell)$이라 하자. 행 단위로 환산한 전환점을 $\ell_0>0$, 추가 비용의 계수를 $0\le\lambda\le\alpha$라 두면
 \[
@@ -84,42 +82,52 @@ T_{\mathrm{2L}}(\ell)
 \]
 여기서 $(x)_+=\max(x,0)$이며, 읽을 행이 없는 경우는 별도로 $T_{\mathrm{2L}}(0)=0$이라 둔다.
 
-이때 두 직선은 $\ell=\ell_0$에서 연속이며, 행 단위 처리량은
+이때 두 직선은 $\ell=\ell_0$에서 연속이며, $\ell>0$일 때 행당 읽기 비용은
 \[
-\frac{\ell}{T_{\mathrm{2L}}(\ell)}
-=
-\frac{1}{\alpha+\lambda(\ell_0/\ell-1)_+}
-\le\frac1\alpha
+\frac{T_{\mathrm{2L}}(\ell)}{\ell}
+=\alpha+\lambda\left(\frac{\ell_0}{\ell}-1\right)_+
+\ge\alpha
 \]
-이다. $\lambda>0$이면 전환점 이전에는 길이가 늘수록 처리량이 증가하고, 전환점 이후에는 $1/\alpha$로 일정해진다.
+이다. $\lambda>0$이면 전환점 이전에는 길이가 늘수록 행당 비용이 줄어들고, 전환점 이후에는 $\alpha$로 일정해진다.
 
 모델의 계수 $\alpha,\lambda$와 전환점 $\ell_0$는 SSD 읽기 비용 측정값에 적합하여 결정한다.
 
 \subsection{고정된 행 예산에서의 전체 읽기 비용}\label{sec:two-line-total}
 
-이제 이 모델을 이용해 정확히 $R$개 행을 선택한 mask $M$의 전체 읽기 비용을 살펴보자. 선택한 행 수가 같더라도 연속 구간의 구성에 따라 비용이 달라지며, two-line 모델에서는 이 차이를 짧은 구간의 추가 비용으로 표현할 수 있다.
-
-선행연구의 구간별 비용을 합산하는 구조에 two-line 모델을 적용하자. $\sum_{C\in\mathcal C(M)}|C|=R$이므로 전체 비용은 다음과 같이 분해된다.
+이하 단일 구간 $C$의 읽기 비용을 two-line 모델 $L(C)=T_{\mathrm{2L}}(|C|)$로 두자. 정확히 $R$개 행을 선택한 mask $M$에서는 $\sum_{C\in\mathcal C(M)}|C|=R$이므로 전체 읽기 비용 $L(M)=\sum_{C\in\mathcal C(M)}L(C)$는 다음과 같이 분해된다.
 \[
 \begin{aligned}
-\widehat L_{\mathrm{2L}}(M)
+L(M)
 &=\sum_{C\in\mathcal C(M)}T_{\mathrm{2L}}(|C|)\\
 &=\alpha R
 +\lambda\sum_{C\in\mathcal C(M)}(\ell_0-|C|)_+.
 \end{aligned}
 \]
-따라서 같은 $R$에서 모델 비용의 차이는 전환점보다 짧은 구간들의 길이 부족분으로 결정된다. 각 구간은 길이가 $\ell_0$에 도달할 때까지 추가 비용을 줄일 수 있으며, 그 이후에는 추가 비용이 없다.
+따라서 같은 $R$에서 모델 비용의 차이는 전환점보다 짧은 구간들의 길이 부족분으로 결정된다.
 
-이 분해를 이용하면 고정된 행 예산에서의 비용 하한도 얻을 수 있다. 모든 구간의 길이가 $R$ 이하이므로 $\sum_C(\ell_0-|C|)_+\ge(\ell_0-R)_+$이고, 따라서
+모든 구간의 길이가 $R$ 이하이므로 $\sum_C(\ell_0-|C|)_+\ge(\ell_0-R)_+$이고, 고정된 행 예산에서의 비용 하한은
 \[
-\widehat L_{\mathrm{2L}}(M)
+L(M)
 \ge
 \alpha R+\lambda(\ell_0-R)_+
-=T_{\mathrm{2L}}(R).
+=T_{\mathrm{2L}}(R)
 \]
-길이 $R$의 단일 구간은 이 하한을 달성한다. $\lambda>0$일 때 $R<\ell_0$이면 단일 구간만 하한을 달성하지만, $R\ge\ell_0$이면 모든 구간의 길이가 $\ell_0$ 이상인 mask가 하한을 달성한다. 즉, 여러 구간으로 나뉘어 있더라도 각 구간이 충분히 길면 모델 비용은 동일한 $\alpha R$이다.
+이다. $\lambda>0$일 때 $R<\ell_0$이면 길이 $R$의 단일 구간만 이 하한을 달성하지만, $R\ge\ell_0$이면 모든 구간의 길이가 $\ell_0$ 이상인 mask가 모두 최소 비용 $\alpha R$을 달성한다.
 
-한편 행의 배치를 바꾸면 보존 중요도 $I(M)$도 달라진다. 또한 구간별 비용이 두 직선으로 이루어진 구조는 동적계획법의 전이 계산을 단순화한다. 다음 절에서는 이를 이용하여 중요도와 짧은 구간의 추가 비용을 함께 고려하는 다음 문제의 최적해를 구한다.
+이 관계는 각 구간 $C\in\mathcal C(M)$을 $(\text{행 수},\text{읽기 비용})$ 평면의 벡터 $\bigl(|C|,L(C)\bigr)$로 보면 직관적으로 드러난다(그림~\ref{fig:two-line-vectors}). 벡터의 기울기는 행당 비용 $L(C)/|C|$이므로, $|C|<\ell_0$인 짧은 구간은 기울기가 $\alpha$보다 크고 $|C|\ge\ell_0$인 긴 구간은 원점을 지나는 최소 기울기 직선 $y=\alpha x$ 위에 나란히 놓인다. 전체 mask의 행 수와 읽기 비용은 이 구간 벡터들의 합
+\[
+\sum_{C\in\mathcal C(M)}\bigl(|C|,\,L(C)\bigr)=\bigl(R,\,L(M)\bigr)
+\]
+이므로, 짧은 구간들을 이어 붙여 가로축 목표 $R$에 도달하면 비용이 크게 늘어나는 반면 길이가 $\ell_0$ 이상인 구간들은 몇 개로 나뉘어 있든 같은 직선을 따라 최소 비용 $(R,\alpha R)$에 도달한다.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.98\textwidth]{figures/method/two_line_vectors.pdf}
+    \caption{처리량 포화와 two-line 모델의 구간 벡터 해석. (a)~구간 길이가 $\ell_0$ 이상이면 처리량이 포화된다. (b)~이에 대응하는 two-line 비용에서 $|C|<\ell_0$인 구간 벡터는 기울기가 $\alpha$보다 크고, $|C|\ge\ell_0$인 구간 벡터는 원점을 지나는 최소 기울기 $\alpha$ 직선 위에 놓인다. (c)~가로축 예산 $R$까지 구간 벡터들을 더할 때, 길이가 $\ell_0$ 이상인 구간들의 합은 구간 수와 관계없이 최소 비용 $(R,\alpha R)$에 도달한다.}
+    \label{fig:two-line-vectors}
+\end{figure}
+
+한편 행의 배치를 바꾸면 보존 중요도 $I(M)$도 달라진다. 따라서 다음 절에서는 중요도와 짧은 구간의 추가 비용을 함께 고려하는 다음 문제의 최적해를 구한다.
 \[
 \max_{\substack{M\in\{0,1\}^N\\\|M\|_1=R}}
 \frac{I(M)}
@@ -131,7 +139,7 @@ T_{\mathrm{2L}}(\ell)
 
 \section{동적계획법을 이용한 최적 mask 탐색}\label{sec:dp}
 
-앞 절에서 정의한 two-line 비용 모델 아래에서 정확히 $R$개 행을 선택하는 문제를 생각하자. 표기를 줄이기 위해 $T(\ell)=T_{\mathrm{2L}}(\ell)$, $L(M)=\widehat L_{\mathrm{2L}}(M)$이라 쓰고, 최적 비율을
+앞 절에서 정의한 two-line 비용 모델 아래에서 정확히 $R$개 행을 선택하는 문제를 생각하자. 표기를 줄이기 위해 이하 $T(\ell)=T_{\mathrm{2L}}(\ell)$이라 쓰고, 최적 비율을
 \[
 q^\star=
 \max_{\substack{M\in\{0,1\}^N\\\|M\|_1=R}}
@@ -151,7 +159,14 @@ F_R(q)=
 
 행의 인덱스는 $0,\ldots,N-1$로 두고, 중요도의 누적합을 $P_j=\sum_{i=0}^{j-1}v_i$, $P_0=0$으로 정의하자. $D_{z,r}$는 앞의 $z+r$개 행에서 $z$개를 제외하고 $r$개를 선택했을 때의 $I-qL$의 최댓값이다. 필요한 상태의 범위는 $0\le z\le N-R$, $0\le r\le R$이다.
 
-$z\ge1$인 mask에서 마지막으로 선택하지 않은 행을 기준으로 나누자. 그 행 앞에서 선택한 행 수가 $t$라면, 앞부분에는 제외한 행이 $z-1$개, 선택한 행이 $t$개 있다. 마지막으로 제외한 행의 인덱스는 $z+t-1$이고, 그 뒤의 $[z+t,z+r)$는 길이가 $r-t$인 연속 선택 구간이다.
+$z\ge1$인 mask에서 마지막으로 선택하지 않은 행을 기준으로 나누자. 그 행 앞에서 선택한 행 수가 $t$라면, 앞부분에는 제외한 행이 $z-1$개, 선택한 행이 $t$개 있다. 마지막으로 제외한 행의 인덱스는 $z+t-1$이고, 그 뒤의 $[z+t,z+r)$은 길이가 $r-t$인 연속 선택 구간이다(그림~\ref{fig:dp-decomposition}).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.74\textwidth]{figures/method/dp_decomposition.pdf}
+    \caption{고정된 $q$에서의 DP 상태 분할. 앞의 $z+r$개 행에서 마지막으로 제외한 행($i=z+t-1$)이 앞부분과 길이 $r-t$의 마지막 연속 선택 구간을 분리하므로 두 부분의 $I-qL$을 독립적으로 더할 수 있다.}
+    \label{fig:dp-decomposition}
+\end{figure}
 
 제외한 행이 앞부분과 마지막 구간을 분리하므로 두 부분의 비용을 합산할 수 있다. 마지막 구간의 중요도는 $P_{z+r}-P_{z+t}$이므로
 \[
@@ -173,7 +188,7 @@ D_{0,r}=P_r-qT(r),
 \qquad
 F_R(q)=D_{N-R,R}
 \]
-이다. 최적 mask는 $(z,r)=(N-R,R)$에서 역추적한다. 각 상태에서 최댓값을 만드는 $t$를 찾아 $[z+t,z+r)$를 선택하고, $(z,r)\leftarrow(z-1,t)$로 이동한다. $z=0$에 도달하면 남은 앞의 $r$개 행을 모두 선택한다.
+이다. 최적 mask는 $(z,r)=(N-R,R)$에서 역추적한다. 각 상태에서 최댓값을 만드는 $t$를 찾아 $[z+t,z+r)$을 선택하고, $(z,r)\leftarrow(z-1,t)$로 이동한다. $z=0$에 도달하면 남은 앞의 $r$개 행을 모두 선택한다.
 
 \subsection{Two-line 구조를 이용한 DP 계산}\label{sec:dp-two-line}
 
@@ -231,11 +246,9 @@ F_R(q)
 <0,&q>q^\star.
 \end{cases}
 \]
-최적 비율은 $F_R(q)=0$의 해이다. $F_R(q)$는 $q$에 대한 감소 일차함수들의 최댓값이므로 아래로 볼록하고 단조 감소한다. 이 근을 구하기 위해 각 점에서 접선의 가로축 절편으로 이동하는 Dinkelbach 방법 \cite{dinkelbach1967}을 사용한다.
+최적 비율은 $F_R(q)=0$의 해이다. $F_R(q)$는 $q$에 대한 감소 일차함수들의 최댓값이므로 아래로 볼록하고 단조 감소한다. 이 해를 구하기 위해 Dinkelbach 방법 \cite{dinkelbach1967}을 사용한다.
 
-길이 $R$의 연속 구간 중 중요도가 가장 큰 mask를 $M_C$, 중요도가 가장 높은 $R$개 행을 선택한 mask를 $M_T$라 하자.
-
-$M_C$의 비용은 $T(R)$이고, 모든 가능한 mask는 $I(M)\le I(M_T)$, $T(R)\le L(M)$을 만족하므로 초기 하한과 상한을
+길이 $R$의 연속 구간 중 중요도가 가장 큰 mask를 $M_C$, 중요도가 가장 높은 $R$개 행을 선택한 mask를 $M_T$라 하자. $M_C$의 비용은 $T(R)$이고 모든 가능한 mask는 $I(M)\le I(M_T)$, $T(R)\le L(M)$을 만족하므로, 초기 하한과 상한을
 \[
 q_0=\frac{I(M_C)}{T(R)}
 \le q^\star\le
@@ -260,11 +273,7 @@ $q_k\le q^\star$이면 $F_R(q_k)\ge0$이고, $M_k$도 정확히 $R$개 행을 �
 
 \subsection{잔차를 이용한 상한의 갱신}\label{sec:upper-bound}
 
-임의의 최적 mask $M^\star$에 대해 $I(M^\star)=q^\star L(M^\star)$이다.
-
-또한 $q^\star-q_k\ge0$이고 $T(R)\le L(M^\star)$이다.
-
-$F_R(q_k)$의 정의에 의해 $I(M^\star)-q_kL(M^\star)\le F_R(q_k)$이므로
+임의의 최적 mask $M^\star$에 대해 $I(M^\star)=q^\star L(M^\star)$이다. 또한 $q^\star-q_k\ge0$이고 $T(R)\le L(M^\star)$이며, $F_R(q_k)$의 정의에 의해 $I(M^\star)-q_kL(M^\star)\le F_R(q_k)$이므로
 \[
 \begin{aligned}
 (q^\star-q_k)T(R)
@@ -296,7 +305,7 @@ u_k-q_k\le\varepsilon q_0
 
 \section{타일 기반 행 선택}\label{sec:tiles}
 
-Global DP는 최적해를 구하지만 행렬이 커지면 계산 시간이 길어지고, Chunk Greedy는 여러 길이의 중첩 후보 구간을 많이 만들어 정렬해야 한다. 본 절에서 제안하는 Tiles는 행들을 길이 $B$의 겹치지 않는 타일로 나누어 완전 타일 후보의 수를 $O(N/B)$개로 줄이고, 남은 예산만 하나의 연속 구간으로 채운다. 중요한 행들이 한 배치의 타일 경계에 걸려 나뉘는 경우를 완화하기 위해, 반 타일만큼 어긋난 두 배치를 함께 비교한다.
+Global DP는 행렬이 커지면 계산 시간이 길고, Chunk Greedy는 여러 길이의 중첩 후보를 많이 만들어 정렬한다. Tiles는 행을 일정 길이의 겹치지 않는 타일로 나누어 후보 수를 줄이고, 남은 예산만 연속 구간 하나로 채운다.
 
 타일 길이를 양의 정수 $B$라 하자. 시작 행을 $0$과 $d=\lfloor B/2\rfloor$로 두면 두 배치의 타일은
 \[
@@ -307,7 +316,14 @@ Global DP는 최적해를 구하지만 행렬이 커지면 계산 시간이 길�
 \end{aligned}
 }
 \]
-이다. 끝 행이 $N-1$을 넘는 타일은 제외하고, 각 배치에서 mask를 독립적으로 구성한다.
+이다. 끝 행이 $N-1$을 넘는 타일은 제외하고, 각 배치에서 mask를 독립적으로 구성한다(그림~\ref{fig:tiles-layout}). 반 타일만큼 어긋난 $\mathcal T_2$는 중요한 행들이 $\mathcal T_1$의 타일 경계에 걸려 나뉘는 경우를 보완한다.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.76\textwidth]{figures/method/tiles_layout.pdf}
+    \caption{Tiles의 두 비중첩 타일 배치 $\mathcal T_1,\mathcal T_2$. 시작 위치를 반 타일($d=\lfloor B/2\rfloor$)만큼 어긋나게 둔 두 배치에서 각각 중요도 $I(C)$가 큰 상위 $K$개 타일을 선택하며, $\mathcal T_1$의 타일 경계에 걸려 나뉘는 고중요도 구간을 $\mathcal T_2$가 온전히 포착한다.}
+    \label{fig:tiles-layout}
+\end{figure}
 
 행 예산을
 \[
@@ -317,37 +333,33 @@ K=\left\lfloor\frac RB\right\rfloor,
 \qquad
 0\le r<B
 \]
-로 나누고, 각 배치에서 중요도 $\sum_{i\in C}v_i$가 큰 $K$개 타일을 선택한다.
+로 나누고, 각 배치에서 중요도 $I(C)$가 큰 $K$개 타일을 선택한다. $r>0$이면 선택한 타일과 겹치지 않는 길이 $r$의 연속 구간 중 중요도가 가장 큰 구간을 추가하고, $R<B$이면 중요도가 가장 큰 길이 $R$의 연속 구간을 선택한다. 예산을 채운 mask 중 $I(M)/L(M)$이 큰 것을 $M_{\mathrm{Tiles}}$로 선택한다.
 
-$r>0$이면 선택한 타일과 겹치지 않는 길이 $r$의 연속 구간 중 중요도가 가장 큰 구간을 추가한다. $R<B$이면 중요도가 가장 큰 길이 $R$의 연속 구간을 선택한다.
+타일 길이 $B$는 보존 중요도와 읽기 비용 사이의 균형을 정한다. $B=1$이면 Tiles는 Top-$R$과 같다.
 
-예산을 채운 mask 중 $I(M)/L(M)$이 큰 것을 $M_{\mathrm{Tiles}}$로 선택한다.
-
-이처럼 타일 길이 $B$는 중요도 최대화와 읽기 비용 최소화 사이의 균형을 조절한다. 한쪽 극단인 $B=1$에서 Tiles는 Top-$R$과 같아져 보존 중요도 $I(M)$을 전역 최대화한다. 반대쪽인 $B\ge\ell_0$에서는 선택한 모든 완전 타일이 포화 처리량 기울기 $\alpha$로 읽히므로, $R\ge B$일 때 two-line 모델의 추가 비용은 완전 타일과 합쳐지지 않은 잔여 구간 하나에서만 발생할 수 있다. 따라서
+$B\ge\ell_0$이고 $R\ge B$이면 그림~\ref{fig:two-line-vectors}(c)에서 완전 타일의 벡터들은 모두 최소 기울기 직선 $y=\alpha x$를 따라 이동하고, 추가 비용은 완전 타일과 합쳐지지 않은 잔여 구간에서만 발생할 수 있다. 따라서
 \[
 \alpha R
 \le L(M_{\mathrm{Tiles}})
 \le\alpha(R-r)+T(r)
 \]
-이다. $r=0$이거나 잔여 구간이 완전 타일과 합쳐지면 비용 하한인 $L(M_{\mathrm{Tiles}})=\alpha R$을 달성한다.
+이다. $r=0$이거나 잔여 구간이 완전 타일과 합쳐지면 $L(M_{\mathrm{Tiles}})=\alpha R$이다.
 
 중요도 누적합과 상위 $K$개 타일의 부분 선택을 이용하기 때문에, 고정된 $B$에서 시간 복잡도는 평균 $O(N)$, 메모리 복잡도는 $O(N)$이다.
 
 \section{최소 구간 길이 제약과 최적값의 보장}\label{sec:guarantee}
 
-Two-line 모델에서는 같은 수의 행을 선택하고 모든 구간이 충분히 길면 읽기 비용이 동일해진다. 이 성질을 이용하여 길이 제약 아래에서의 최적화 문제를 정리하고, 중요도 보존율로 원래 최적값에 얼마나 가까운지 평가해 볼 것이다.
-
-mask $M$의 중요도--지연시간 비율을 $q(M)=I(M)/L(M)$이라 하자.
+Two-line 모델에서는 같은 수의 행을 선택하고 모든 구간이 충분히 길면 읽기 비용이 동일해진다. 이 성질을 이용하여 길이 제약 아래에서의 최적화 문제를 정리하고, 중요도 보존율로 원래 최적값에 얼마나 가까운지 평가한다. 이하 mask $M$의 중요도--지연시간 비율은 $q(M)=I(M)/L(M)$으로 쓴다.
 
 \subsection{길이 제약 아래에서의 최적해}\label{sec:guarantee-constrained}
 
 정확히 $R$개 행을 선택하는 문제에, 모든 최대 연속 구간 $C\in\mathcal C(M)$의 길이가 $\ell_0$ 이상이어야 한다는 조건을 추가하자. 이 조건이 가능하도록 $\lceil\ell_0\rceil\le R\le N$을 가정한다. 이때 길이 $R$의 단일 구간은 항상 조건을 만족한다.
 
-각 구간은 $T(|C|)=\alpha|C|$를 만족하고, 구간 길이의 합은 $R$이므로 전체 읽기 비용은
+각 구간은 $L(C)=T(|C|)=\alpha|C|$를 만족하고, 구간 길이의 합은 $R$이므로 전체 읽기 비용은
 \[
 \begin{aligned}
 L(M)
-&=\sum_{C\in\mathcal C(M)}T(|C|)\\
+&=\sum_{C\in\mathcal C(M)}L(C)\\
 &=\alpha\sum_{C\in\mathcal C(M)}|C|
 =\alpha R.
 \end{aligned}
@@ -383,11 +395,11 @@ $I_T>0$이면 $q^\star>0$이다. 정확히 $R$개 행을 선택하는 임의의 
 \end{aligned}
 }
 \]
-오른쪽 마지막 식의 두 항은 각각 Top-$R$ 대비 중요도 보존율과 읽기 효율의 상한 대비 달성률이다. 후자는 행 단위 처리량 $R/L(M)$을 그 상한 $1/\alpha$로 나눈 값이다. 두 항은 모두 $0$과 $1$ 사이에 있으며, 그 곱으로 최적 비율 대비 달성률의 하한을 얻는다.
+오른쪽 마지막 식의 첫째 항은 Top-$R$ 대비 중요도 보존율이고, 둘째 항은 최소 읽기 비용 $\alpha R$과 $L(M)$의 비이다. 두 항은 모두 $0$과 $1$ 사이에 있으며, 그 곱이 $q(M)/q^\star$의 하한이 된다.
 
 \subsection{중요도 보존율에 따른 보장}\label{sec:guarantee-importance}
 
-모든 최대 연속 구간의 길이가 $\ell_0$ 이상인 mask는 비용 하한 $L(M)=\alpha R$을 달성한다. 따라서 앞 절의 보장에서 읽기 효율에 해당하는 항이 $1$이 되어
+모든 최대 연속 구간의 길이가 $\ell_0$ 이상인 mask는 비용 하한 $L(M)=\alpha R$을 달성한다. 따라서 앞 절의 보장에서 둘째 항이 $1$이 되어
 \[
 \frac{q(M)}{q^\star}
 \ge
@@ -395,7 +407,7 @@ $I_T>0$이면 $q^\star>0$이다. 정확히 $R$개 행을 선택하는 임의의 
 \underbrace{\frac{\alpha R}{L(M)}}_{=1}
 =\frac{I(M)}{I_T}.
 \]
-이 조건 아래에서는 읽기 비용을 더 줄일 수 없으므로, 중요도 보존율만으로 최적 비율 대비 달성률을 보장할 수 있다. 중요도 상한 $I_T$에 도달하지 못하더라도, 비용 쪽의 하한은 이미 달성한 상태이기 때문이다.
+이 조건 아래에서는 읽기 비용을 더 줄일 수 없으므로, 중요도 보존율만으로 $q(M)/q^\star$의 하한을 얻는다. 중요도 상한 $I_T$에 도달하지 못하더라도, 비용 쪽의 하한은 이미 달성한 상태이기 때문이다.
 
 특히 길이 제약 아래에서의 최적 mask $M_{\mathrm{sat}}^\star$에 적용하면
 \[
@@ -409,4 +421,4 @@ $M_{\mathrm{sat}}^\star$도 원래 문제에서 선택할 수 있는 mask이므�
 
 이 보장은 원래 최적 mask를 직접 구하지 않고도 $I_{\mathrm{sat}}$과 $I_T$만으로 확인할 수 있다. 여기서 비용 하한의 달성과 비율에 대한 보장은 two-line 모델의 추정 비용을 기준으로 한다.
 
-한편 $B\ge\ell_0$, $R\ge B$로 설정한 Tiles의 mask $M_{\mathrm{Tiles}}$에는 본 절의 단순화된 하한 $I(M)/I_T$가 항상 그대로 적용되지는 않는다. 선택한 완전 타일들의 길이는 모두 $\ell_0$ 이상이지만, $r=R\bmod B$가 $0<r<\ell_0$이고 잔여 구간이 어느 완전 타일과도 인접하지 않으면 길이 $r<\ell_0$인 구간이 하나 남기 때문이다. 이 경우에는 잔여 구간에서 최소 길이 조건이 깨져 $L(M_{\mathrm{Tiles}})=\alpha R+\lambda(\ell_0-r)>\alpha R$가 되므로, \ref{sec:guarantee-general}절의 일반 하한에 따라 읽기 효율 항 $\alpha R/L(M_{\mathrm{Tiles}})$를 함께 곱해야 한다. $r=0$이거나 잔여 구간이 인접한 완전 타일과 합쳐져 길이가 $B+r\ge\ell_0$가 될 때에만 모든 구간이 $\ell_0$ 이상이 되어 중요도 보존율만으로 하한이 성립한다.
+$B\ge\ell_0$, $R\ge B$인 Tiles에서 완전 타일의 길이는 모두 $\ell_0$ 이상이다. 따라서 $r=0$이거나 잔여 구간이 완전 타일과 인접하면 모든 구간의 길이가 $\ell_0$ 이상이 되어 하한 $I(M_{\mathrm{Tiles}})/I_T$가 성립한다. 반면 $0<r<\ell_0$이고 잔여 구간이 완전 타일과 떨어져 있으면 길이 $r$인 구간이 하나 남으므로, $L(M_{\mathrm{Tiles}})=\alpha R+\lambda(\ell_0-r)$를 대입한 \ref{sec:guarantee-general}절의 일반 하한을 사용한다.

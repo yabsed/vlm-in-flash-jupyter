@@ -1,0 +1,71 @@
+\documentclass[border=6pt]{standalone}
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage[HWP]{dhucs-interword}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc}
+
+\definecolor{redcol}{HTML}{C93B2B}
+
+\begin{document}
+\begin{tikzpicture}[
+    >=Latex,
+    lbl/.style={font=\footnotesize, text=black},
+    idx/.style={font=\scriptsize, text=black},
+    cand/.style={line width=0.95pt, draw=redcol, fill=white}
+]
+
+\def\W{8.00}  % total width representing N rows [0, N)
+\def\J{0.70}  % start stride J
+\def\bh{0.24} % candidate bar height
+
+% =========================================================
+% Top reference bar: all N rows [0, N)
+% =========================================================
+\fill[black!10] (0, 0.42) rectangle (\W, 0.74);
+\draw[line width=0.85pt, draw=black] (0, 0.42) rectangle (\W, 0.74);
+\node[idx, above=1pt] at (0, 0.74) {$0$};
+\node[idx, above=1pt] at (\W, 0.74) {$N$};
+\node[lbl, anchor=east] at (-0.25, 0.58) {전체 행};
+
+% =========================================================
+% Group 1: length ell_min = 1.60, shifted by stride J = 0.70
+% =========================================================
+\node[lbl, anchor=east] at (-0.25, -0.42) {길이 $\ell_{\min}$};
+\draw[cand] (0.00, -0.20) rectangle (1.60,  0.04);
+\draw[cand] (0.70, -0.54) rectangle (2.30, -0.30);
+\draw[cand] (1.40, -0.88) rectangle (3.00, -0.64);
+\node[lbl] at (4.70, -0.76) {$\cdots$};
+\draw[cand] (6.40, -0.88) rectangle (8.00, -0.64);
+
+% Stride J indicators
+\draw[<->, line width=0.6pt, draw=black] (0.02, -0.42) -- (0.68, -0.42)
+    node[midway, below=2pt, idx] {$J$};
+\draw[<->, line width=0.6pt, draw=black] (0.72, -0.76) -- (1.38, -0.76)
+    node[midway, below=2pt, idx] {$J$};
+
+% =========================================================
+% Group 2: length ell_min + Delta ell = 2.30, shifted by J
+% =========================================================
+\node[lbl, anchor=east] at (-0.25, -1.82) {길이 $\ell_{\min}+\Delta\ell$};
+\draw[cand] (0.00, -1.60) rectangle (2.30, -1.36);
+\draw[cand] (0.70, -1.94) rectangle (3.00, -1.70);
+\draw[cand] (1.40, -2.28) rectangle (3.70, -2.04);
+\node[lbl] at (4.70, -2.16) {$\cdots$};
+\draw[cand] (5.70, -2.28) rectangle (8.00, -2.04);
+
+% Vertical ellipsis
+\node[lbl] at (4.00, -2.58) {$\vdots$};
+
+% =========================================================
+% Group 3: length ell_max = 3.00, shifted by J
+% =========================================================
+\node[lbl, anchor=east] at (-0.25, -3.22) {길이 $\ell_{\max}$};
+\draw[cand] (0.00, -3.16) rectangle (3.00, -2.92);
+\draw[cand] (0.70, -3.50) rectangle (3.70, -3.26);
+\node[lbl] at (4.35, -3.38) {$\cdots$};
+\draw[cand] (5.00, -3.50) rectangle (8.00, -3.26);
+
+\end{tikzpicture}
+\end{document}

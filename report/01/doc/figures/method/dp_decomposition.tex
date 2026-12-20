@@ -1,0 +1,64 @@
+\documentclass[border=6pt]{standalone}
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage[HWP]{dhucs-interword}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,decorations.pathreplacing,calc}
+
+\definecolor{bluecol}{HTML}{1F6FEB}
+\definecolor{redcol}{HTML}{C93B2B}
+
+\begin{document}
+\begin{tikzpicture}[
+    >=Latex,
+    lbl/.style={font=\footnotesize, text=black},
+    idx/.style={font=\scriptsize, text=black},
+    brace/.style={decorate, decoration={brace, amplitude=4.5pt}, line width=0.75pt},
+    ubrace/.style={decorate, decoration={brace, mirror, amplitude=4.5pt}, line width=0.75pt}
+]
+
+\def\bh{0.68}
+
+% 1. Prefix [0, z+t-1): white interior with crisp alive-blue border
+\fill[white] (0,0) rectangle (4.2,\bh);
+\draw[line width=1.0pt, draw=bluecol] (0,0) rectangle (4.2,\bh);
+\node[lbl, text=bluecol] at (2.10, 0.5*\bh) {제외 $z-1$개,\; 선택 $t$개};
+
+% 2. Separator wall: last unselected row z+t-1 (solid black + white 0)
+\fill[black] (4.2,0) rectangle (5.1,\bh);
+\draw[line width=1.0pt, draw=black] (4.2,0) rectangle (5.1,\bh);
+\node[font=\small\bfseries, text=white] at (4.65, 0.5*\bh) {$0$};
+
+% 3. Trailing contiguous selected chunk [z+t, z+r): solid alive red + white 1s
+\fill[redcol] (5.1,0) rectangle (8.6,\bh);
+\draw[line width=1.0pt, draw=black] (5.1,0) rectangle (8.6,\bh);
+\node[font=\small\bfseries, text=white] at (6.85, 0.5*\bh) {$1\quad 1\quad \cdots\quad 1$};
+
+% 4. Unconsidered suffix [z+r, N): white with crisp black dashed outline
+\fill[white] (8.6,0) rectangle (10.6,\bh);
+\draw[line width=0.85pt, dashed, draw=black] (8.6,\bh) -- (10.6,\bh) -- (10.6,0) -- (8.6,0);
+\node[lbl, text=black!50] at (9.6, 0.5*\bh) {$0\;\; \cdots\;\; 0$};
+
+% Boundary index labels above the bar
+\node[idx, above=2pt] at (0,\bh) {$0$};
+\node[idx, above=2pt] at (4.65,\bh) {$z+t-1$};
+\node[idx, above=2pt] at (8.6,\bh) {$z+r$};
+\node[idx, above=2pt] at (10.6,\bh) {$N$};
+
+% Top over-brace across [0, z+r)
+\draw[brace, draw=black] (0.04,\bh+0.52) -- (8.56,\bh+0.52)
+    node[midway, above=4pt, lbl] {앞의 $z+r$개 행};
+
+% Bottom annotations: single crisp level, no clutter
+\draw[ubrace, draw=bluecol] (0.04,-0.12) -- (4.16,-0.12)
+    node[midway, below=5pt, lbl, text=bluecol] {앞부분 최댓값 $D_{z-1,t}$};
+
+\draw[->, line width=0.75pt, draw=black] (4.65,-0.58) -- (4.65,-0.08);
+\node[lbl, below=1pt, align=center] at (4.65,-0.58) {마지막\\[-1pt]제외 행};
+
+\draw[ubrace, draw=redcol] (5.14,-0.12) -- (8.56,-0.12)
+    node[midway, below=5pt, lbl, text=redcol] {마지막 구간 (길이 $r-t$)};
+
+\end{tikzpicture}
+\end{document}
