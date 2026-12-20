@@ -7,70 +7,114 @@
 \usetikzlibrary{arrows.meta,decorations.pathreplacing,calc}
 
 \definecolor{redcol}{HTML}{C93B2B}
+\definecolor{curvecol}{HTML}{222222}
+\definecolor{guidecol}{HTML}{777777}
 
 \begin{document}
 \begin{tikzpicture}[
     >=Latex,
+    axis/.style={->, line width=0.65pt, draw=black!85},
     lbl/.style={font=\footnotesize, text=black},
-    brace/.style={decorate, decoration={brace, amplitude=4pt}, line width=0.75pt},
+    sublbl/.style={font=\small, text=black},
     ubrace/.style={decorate, decoration={brace, mirror, amplitude=4pt}, line width=0.75pt}
 ]
 
-\def\cw{0.82} % cell width
-\def\ch{0.62} % cell height
+% =========================================================
+% Panel (a): Sum of chunk read times
+% =========================================================
+\begin{scope}[xshift=0cm]
+    \def\cw{0.62} % cell width (8 * 0.62 = 4.96 cm)
+    \def\ch{0.54} % cell height
+    \def\ymask{1.92}
 
-% Row labels on the left
-\node[lbl, anchor=east] at (-0.35, 1.14) {행 중요도 $v$};
-\node[lbl, anchor=east] at (-0.35, 0.31) {mask $M$};
-\node[lbl, anchor=east] at (-0.35,-0.60) {연속 구간};
-\node[lbl, anchor=east] at (-0.35,-1.54) {읽기 비용};
+    % Row labels on the left
+    \node[lbl, anchor=east] at (-0.28, \ymask + 0.5*\ch) {mask $M$};
+    \node[lbl, anchor=east] at (-0.28, 0.90) {구간 길이};
+    \node[lbl, anchor=east] at (-0.28, -0.05) {추정 읽기 시간};
 
-% 8 columns: M = (1, 1, 0, 0, 1, 1, 1, 1)
-\foreach \i/\m in {0/1, 1/1, 2/0, 3/0, 4/1, 5/1, 6/1, 7/1} {
-    \pgfmathsetmacro{\x}{\i*\cw}
-    \pgfmathsetmacro{\xc}{\x + 0.5*\cw}
+    % 8 columns: M = (1, 1, 0, 0, 1, 1, 1, 1)
+    \foreach \i/\m in {0/1, 1/1, 2/0, 3/0, 4/1, 5/1, 6/1, 7/1} {
+        \pgfmathsetmacro{\x}{\i*\cw}
+        \pgfmathsetmacro{\xc}{\x + 0.5*\cw}
 
-    \ifnum\m=1
-        \node[lbl, text=redcol] at (\xc, 1.14) {$v_{\i}$};
-        \fill[redcol] (\x,0) rectangle (\x+\cw,\ch);
-        \node[font=\small\bfseries, text=white] at (\xc, 0.5*\ch) {$1$};
-    \else
-        \node[lbl, text=black!45] at (\xc, 1.14) {$v_{\i}$};
-        \fill[white] (\x,0) rectangle (\x+\cw,\ch);
-        \node[font=\small, text=black!50] at (\xc, 0.5*\ch) {$0$};
-    \fi
-}
+        \ifnum\m=1
+            \fill[redcol] (\x,\ymask) rectangle (\x+\cw,\ymask+\ch);
+            \node[font=\footnotesize\bfseries, text=white] at (\xc, \ymask + 0.5*\ch) {$1$};
+        \else
+            \fill[white] (\x,\ymask) rectangle (\x+\cw,\ymask+\ch);
+            \node[font=\footnotesize, text=black!50] at (\xc, \ymask + 0.5*\ch) {$0$};
+        \fi
+    }
 
-% Crisp interior dividers: thin white inside solid red chunks, thin black inside white cells
-\foreach \i in {1,5,6,7} {
-    \pgfmathsetmacro{\x}{\i*\cw}
-    \draw[line width=0.55pt, draw=white] (\x,0) -- (\x,\ch);
-}
-\draw[line width=0.65pt, draw=black] (3*\cw,0) -- (3*\cw,\ch);
+    % Interior cell dividers
+    \foreach \i in {1,5,6,7} {
+        \pgfmathsetmacro{\x}{\i*\cw}
+        \draw[line width=0.5pt, draw=white] (\x,\ymask) -- (\x,\ymask+\ch);
+    }
+    \draw[line width=0.6pt, draw=black] (3*\cw,\ymask) -- (3*\cw,\ymask+\ch);
 
-% Solid black outer frame and chunk boundary walls
-\draw[line width=0.9pt, draw=black] (0,0) rectangle (8*\cw,\ch);
-\draw[line width=0.9pt, draw=black] (2*\cw,0) -- (2*\cw,\ch);
-\draw[line width=0.9pt, draw=black] (4*\cw,0) -- (4*\cw,\ch);
+    % Outer frame and chunk walls
+    \draw[line width=0.85pt, draw=black] (0,\ymask) rectangle (8*\cw,\ymask+\ch);
+    \draw[line width=0.85pt, draw=black] (2*\cw,\ymask) -- (2*\cw,\ymask+\ch);
+    \draw[line width=0.85pt, draw=black] (4*\cw,\ymask) -- (4*\cw,\ymask+\ch);
 
-% Upper braces: I(C_1) and I(C_2)
-\draw[brace, draw=redcol] (0.05, 1.42) -- (2*\cw-0.05, 1.42)
-    node[midway, above=4pt, lbl, text=redcol] {$I(C_1)$};
-\draw[brace, draw=redcol] (4*\cw+0.05, 1.42) -- (8*\cw-0.05, 1.42)
-    node[midway, above=4pt, lbl, text=redcol] {$I(C_2)$};
+    % Underbraces below contiguous chunks
+    \draw[ubrace, draw=redcol] (0.04,\ymask-0.10) -- (2*\cw-0.04,\ymask-0.10);
+    \draw[ubrace, draw=redcol] (4*\cw+0.04,\ymask-0.10) -- (8*\cw-0.04,\ymask-0.10);
 
-% Lower braces: C_1 and C_2
-\draw[ubrace, draw=black] (0.05,-0.12) -- (2*\cw-0.05,-0.12)
-    node[midway, below=4pt, lbl] {$C_1\ (|C_1|=2)$};
-\draw[ubrace, draw=black] (4*\cw+0.05,-0.12) -- (8*\cw-0.05,-0.12)
-    node[midway, below=4pt, lbl] {$C_2\ (|C_2|=4)$};
+    % Arrows from braces to chunk lengths
+    \draw[->, line width=0.7pt, draw=redcol] (\cw,\ymask-0.31) -- (\cw,1.15);
+    \draw[->, line width=0.7pt, draw=redcol] (6*\cw,\ymask-0.31) -- (6*\cw,1.15);
 
-% Downward arrows to chunk read costs
-\draw[->, line width=0.8pt, draw=black] (\cw,-0.88) -- (\cw,-1.28);
-\node[lbl, text=redcol] at (\cw,-1.54) {$T[2]$};
+    % Chunk lengths + request-size intuition tucked cleanly next to 4
+    \node[font=\small\bfseries, text=redcol] at (\cw, 0.90) {$2$};
+    \node[font=\small\bfseries, text=redcol] at (6*\cw, 0.90) {$4$};
+    \node[font=\scriptsize, text=black!65, align=left, anchor=west] at (6*\cw+0.34, 0.90)
+        {$\propto$ SSD 읽기\\[-1pt]\phantom{$\propto\;$}요청 크기};
 
-\draw[->, line width=0.8pt, draw=black] (6*\cw,-0.88) -- (6*\cw,-1.28);
-\node[lbl, text=redcol] at (6*\cw,-1.54) {$T[4]$};
+    % Arrows from chunk lengths to chunk read times
+    \draw[->, line width=0.75pt, draw=black!80] (\cw,0.65) -- (\cw,0.20);
+    \draw[->, line width=0.75pt, draw=black!80] (6*\cw,0.65) -- (6*\cw,0.20);
+
+    % Sum of chunk read times: T[2] + T[4]
+    \node[font=\small\bfseries, text=redcol] at (\cw, -0.05) {$T[2]$};
+    \node[font=\small\bfseries, text=black!80] at (3.5*\cw, -0.05) {$+$};
+    \node[font=\small\bfseries, text=redcol] at (6*\cw, -0.05) {$T[4]$};
+
+    % Subcaption
+    \node[sublbl] at (2.48, -1.16) {(a) 구간별 읽기 시간의 합};
+\end{scope}
+
+% =========================================================
+% Panel (b): Throughput saturation with chunk length
+% =========================================================
+\begin{scope}[xshift=7.35cm]
+    % Intuitive formula above plateau
+    \node[lbl] at (2.35, 2.38)
+        {$\text{처리량}=\dfrac{\text{읽는 용량}}{\text{읽는 시간}}$};
+
+    % Axes
+    \draw[axis] (0,0) -- (4.35,0);
+    \draw[axis] (0,0) -- (0,2.10) node[above, lbl] {처리량};
+    \node[lbl] at (2.18, -0.66) {구간 길이 $\ell$};
+
+    % Rising curve + saturated plateau
+    \draw[line width=1.1pt, curvecol]
+        (0,0) .. controls (0.32,0.96) and (0.90,1.44) .. (1.42,1.44);
+    \draw[line width=1.35pt, redcol] (1.42,1.44) -- (4.05,1.44);
+    \fill[redcol] (1.42,1.44) circle (1.5pt);
+
+    % Threshold dashed drop line
+    \draw[dashed, line width=0.65pt, draw=redcol] (1.42,1.44) -- (1.42,0);
+    \draw[line width=0.6pt, draw=redcol] (1.42,0.06) -- (1.42,-0.06);
+    \node[font=\scriptsize, text=redcol, below=2pt] at (1.42,-0.04) {포화 지점};
+
+    % Saturation label above plateau
+    \node[lbl, text=redcol, above] at (2.78, 1.47) {일정 수준으로 수렴};
+
+    % Subcaption
+    \node[sublbl] at (2.18, -1.16) {(b) 구간 길이에 따른 처리량 포화};
+\end{scope}
 
 \end{tikzpicture}
 \end{document}

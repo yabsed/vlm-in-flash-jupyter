@@ -53,15 +53,15 @@
 % Panel (b): Two-line latency & chunk vectors (|C|, L(C))
 % Exact parameters: ell_0 = 1.20, alpha = 0.50, lambda = 0.38
 %   lambda * ell_0 = 0.456
-%   T_2L(ell) = 0.456 + 0.12 * ell  (0 < ell < 1.20)
-%   T_2L(ell) = 0.50 * ell          (ell >= 1.20)
+%   T(ell) = 0.456 + 0.12 * ell  (0 < ell < 1.20)
+%   T(ell) = 0.50 * ell          (ell >= 1.20)
 %   Short vector: ell_s = 0.60 -> (0.60, 0.528)
 %   Long vector:  ell_L = 2.30 -> (2.30, 1.150)
 % =========================================================
 \begin{scope}[xshift=5.35cm]
     % Axes
     \draw[axis] (0,0) -- (3.85,0);
-    \draw[axis] (0,0) -- (0,3.05) node[above, lbl] {읽기 비용 $T_{\mathrm{2L}}(\ell)$};
+    \draw[axis] (0,0) -- (0,3.05) node[above, lbl] {구간 읽기 시간 $T(\ell)$};
     \node[lbl] at (1.92,-0.68) {구간 길이 $\ell$};
 
     % Origin-ray extension and breakpoint guides
@@ -72,7 +72,7 @@
 
     % Two-line curve
     \draw[line width=1.15pt, curvecol] (0,0.456) -- (1.20,0.60) -- (3.50,1.75);
-    \node[lbl, curvecol, above left] at (3.52,1.78) {$T_{\mathrm{2L}}(\ell)$};
+    \node[lbl, curvecol, above left] at (3.52,1.78) {$T(\ell)$};
 
     % Short chunk vector (0,0) -> (0.60, 0.528)
     \draw[->, line width=1.15pt, shortcol] (0,0) -- (0.60,0.528);
@@ -103,7 +103,7 @@
 \begin{scope}[xshift=10.80cm]
     % Axes
     \draw[axis] (0,0) -- (3.85,0);
-    \draw[axis] (0,0) -- (0,3.05) node[above, lbl] {누적 읽기 비용};
+    \draw[axis] (0,0) -- (0,3.05) node[above, lbl] {누적 추정 읽기 시간};
     \node[lbl] at (1.92,-0.68) {누적 행 수};
 
     % Target R = 3.0 and minimum cost alpha R = 1.50 guides

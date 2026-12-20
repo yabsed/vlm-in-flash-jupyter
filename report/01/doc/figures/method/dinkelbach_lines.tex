@@ -1,0 +1,57 @@
+\documentclass[border=6pt]{standalone}
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage[HWP]{dhucs-interword}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc}
+
+\definecolor{redcol}{HTML}{C93B2B}
+\definecolor{bluecol}{HTML}{1F6FEB}
+
+\begin{document}
+\begin{tikzpicture}[
+    >=Latex,
+    axis/.style={->, line width=0.75pt, draw=black},
+    lbl/.style={font=\footnotesize, text=black}
+]
+
+% Axes
+\draw[axis] (0,0) -- (5.35,0) node[right, lbl] {$q$};
+\draw[axis] (0,0) -- (0,3.35) node[above, lbl] {$I(M)-qL(M)$};
+
+% Horizontal axis ticks (drawn before dots so dots sit cleanly on top)
+\draw[line width=0.6pt] (1.15,0.07) -- (1.15,-0.07);
+\draw[line width=0.6pt] (2.65,0.07) -- (2.65,-0.07);
+\draw[line width=0.6pt] (4.50,0.07) -- (4.50,-0.07);
+
+% Mask lines y_M(q) = I(M) - q L(M), q-intercept = I(M)/L(M)
+\draw[line width=0.7pt, draw=black] (0,3.00) -- (1.15,0);
+\draw[line width=0.7pt, draw=black] (0,1.50) -- (3.05,0);
+\draw[line width=0.7pt, draw=black] (0,2.35) -- (2.65,0);
+\draw[line width=0.7pt, draw=black] (0,1.20) -- (4.50,0);
+
+% Step 1 (Red): q_0 -> highest line M_0 -> q_1
+\draw[->, dashed, line width=0.85pt, draw=redcol] (1.15,0.07) -- (1.15,1.27);
+\draw[->, line width=1.25pt, draw=redcol] (1.15,1.3302) -- (2.57,0.071);
+\fill[redcol] (1.15,0) circle (1.65pt);
+\fill[redcol] (1.15,1.3302) circle (1.65pt);
+\node[lbl, text=redcol, above right, inner sep=1pt] at (1.52,1.04) {$M_0$};
+
+% Step 2 (Blue): q_1 -> highest line M_1 -> q_2 = q*
+\draw[->, dashed, line width=0.85pt, draw=bluecol] (2.65,0.07) -- (2.65,0.432);
+\draw[->, line width=1.25pt, draw=bluecol] (2.65,0.4933) -- (4.40,0.027);
+\fill[bluecol] (2.65,0) circle (1.65pt);
+\fill[bluecol] (2.65,0.4933) circle (1.65pt);
+\node[lbl, text=bluecol, above right, inner sep=1pt] at (3.22,0.38) {$M_1\ (=M^\star)$};
+
+% Final optimal q-intercept q_2 = q*
+\fill[black] (4.50,0) circle (1.7pt);
+
+% Aligned horizontal axis labels (identical baseline)
+\node[lbl, text=redcol, anchor=base]  at (1.15,-0.38) {$q_0$};
+\node[lbl, text=bluecol, anchor=base] at (2.65,-0.38) {$q_1$};
+\node[lbl, text=black, anchor=base]   at (4.50,-0.38) {$q_2=q^\star$};
+
+\end{tikzpicture}
+\end{document}

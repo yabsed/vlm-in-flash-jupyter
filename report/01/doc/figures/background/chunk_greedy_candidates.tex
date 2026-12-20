@@ -12,60 +12,88 @@
 \begin{tikzpicture}[
     >=Latex,
     lbl/.style={font=\footnotesize, text=black},
-    idx/.style={font=\scriptsize, text=black},
-    cand/.style={line width=0.95pt, draw=redcol, fill=white}
+    idx/.style={font=\scriptsize, text=black}
 ]
 
-\def\W{8.00}  % total width representing N rows [0, N)
-\def\J{0.70}  % start stride J
-\def\bh{0.24} % candidate bar height
+\def\W{9.00} % total width representing N rows [0, N) = 10J
+\def\J{0.90} % start stride J
+\def\h{0.30} % sturdy candidate bar height
+
+% Single sliding candidate C_{j, ell} riding on a crisp [0, N] precision rail
+\newcommand{\drawcand}[3]{% #1 = y_bottom, #2 = x_start, #3 = length
+    \pgfmathsetmacro{\yb}{#1}%
+    \pgfmathsetmacro{\yt}{#1+\h}%
+    \pgfmathsetmacro{\ym}{#1+0.5*\h}%
+    \pgfmathsetmacro{\xa}{#2}%
+    \pgfmathsetmacro{\xb}{#2+#3}%
+    % Precision [0, N] rail with end ticks
+    \draw[line width=0.55pt, draw=black!40] (0, \ym) -- (\W, \ym);
+    \draw[line width=0.65pt, draw=black!65] (0, \ym-0.07) -- (0, \ym+0.07);
+    \draw[line width=0.65pt, draw=black!65] (\W, \ym-0.07) -- (\W, \ym+0.07);
+    % Solid alive-red candidate chunk with crisp black frame
+    \fill[redcol] (\xa, \yb) rectangle (\xb, \yt);
+    \draw[line width=0.85pt, draw=black] (\xa, \yb) rectangle (\xb, \yt);
+}
 
 % =========================================================
-% Top reference bar: all N rows [0, N)
+% Top ruler: row domain [0, N) evenly ticked at stride J
 % =========================================================
-\fill[black!10] (0, 0.42) rectangle (\W, 0.74);
-\draw[line width=0.85pt, draw=black] (0, 0.42) rectangle (\W, 0.74);
-\node[idx, above=1pt] at (0, 0.74) {$0$};
-\node[idx, above=1pt] at (\W, 0.74) {$N$};
-\node[lbl, anchor=east] at (-0.25, 0.58) {전체 행};
+\def\yAxis{1.08}
+\draw[line width=0.85pt, draw=black] (0, \yAxis) -- (\W, \yAxis);
+\foreach \m in {0,...,10} {
+    \pgfmathsetmacro{\xm}{\m*\J}
+    \ifnum\m=0
+        \draw[line width=0.85pt, draw=black] (\xm, \yAxis-0.08) -- (\xm, \yAxis+0.12);
+    \else\ifnum\m=10
+        \draw[line width=0.85pt, draw=black] (\xm, \yAxis-0.08) -- (\xm, \yAxis+0.12);
+    \else
+        \draw[line width=0.55pt, draw=black] (\xm, \yAxis-0.05) -- (\xm, \yAxis+0.07);
+    \fi\fi
+}
+\node[idx, above=3pt] at (0, \yAxis+0.12) {$0$};
+\node[idx, above=3pt] at (\W, \yAxis+0.12) {$N$};
+\node[lbl, anchor=east] at (-0.30, \yAxis) {행 위치};
 
 % =========================================================
-% Group 1: length ell_min = 1.60, shifted by stride J = 0.70
+% Group 1: length ell_min = 2J = 1.80
 % =========================================================
-\node[lbl, anchor=east] at (-0.25, -0.42) {길이 $\ell_{\min}$};
-\draw[cand] (0.00, -0.20) rectangle (1.60,  0.04);
-\draw[cand] (0.70, -0.54) rectangle (2.30, -0.30);
-\draw[cand] (1.40, -0.88) rectangle (3.00, -0.64);
-\node[lbl] at (4.70, -0.76) {$\cdots$};
-\draw[cand] (6.40, -0.88) rectangle (8.00, -0.64);
+\drawcand{0.00}{0.00}{1.80}
+\drawcand{-0.44}{0.90}{1.80}
+\node[lbl] at (4.95, -0.66) {$\ddots$};
+\drawcand{-1.28}{7.20}{1.80}
 
-% Stride J indicators
-\draw[<->, line width=0.6pt, draw=black] (0.02, -0.42) -- (0.68, -0.42)
-    node[midway, below=2pt, idx] {$J$};
-\draw[<->, line width=0.6pt, draw=black] (0.72, -0.76) -- (1.38, -0.76)
-    node[midway, below=2pt, idx] {$J$};
+% Dimension arrows: ell_min above, stride J below
+\draw[<->, line width=0.60pt, draw=black] (0.03, 0.48) -- (1.77, 0.48)
+    node[midway, above=1.5pt, idx] {$\ell_{\min}$};
+\draw[densely dotted, line width=0.60pt, draw=black!60] (0.00, 0.00) -- (0.00, -0.74);
+\draw[densely dotted, line width=0.60pt, draw=black!60] (0.90, -0.44) -- (0.90, -0.74);
+\draw[<->, line width=0.60pt, draw=black] (0.03, -0.68) -- (0.87, -0.68)
+    node[midway, below=1.5pt, idx] {$J$};
 
-% =========================================================
-% Group 2: length ell_min + Delta ell = 2.30, shifted by J
-% =========================================================
-\node[lbl, anchor=east] at (-0.25, -1.82) {길이 $\ell_{\min}+\Delta\ell$};
-\draw[cand] (0.00, -1.60) rectangle (2.30, -1.36);
-\draw[cand] (0.70, -1.94) rectangle (3.00, -1.70);
-\draw[cand] (1.40, -2.28) rectangle (3.70, -2.04);
-\node[lbl] at (4.70, -2.16) {$\cdots$};
-\draw[cand] (5.70, -2.28) rectangle (8.00, -2.04);
-
-% Vertical ellipsis
-\node[lbl] at (4.00, -2.58) {$\vdots$};
+\node[lbl, anchor=east] at (-0.30, -0.49) {길이 $\ell_{\min}$};
 
 % =========================================================
-% Group 3: length ell_max = 3.00, shifted by J
+% Group 2: length ell_min + Delta ell = 3J = 2.70
 % =========================================================
-\node[lbl, anchor=east] at (-0.25, -3.22) {길이 $\ell_{\max}$};
-\draw[cand] (0.00, -3.16) rectangle (3.00, -2.92);
-\draw[cand] (0.70, -3.50) rectangle (3.70, -3.26);
-\node[lbl] at (4.35, -3.38) {$\cdots$};
-\draw[cand] (5.00, -3.50) rectangle (8.00, -3.26);
+\drawcand{-2.08}{0.00}{2.70}
+\drawcand{-2.52}{0.90}{2.70}
+\node[lbl] at (4.95, -2.74) {$\ddots$};
+\drawcand{-3.36}{6.30}{2.70}
+
+\node[lbl, anchor=east] at (-0.30, -2.57) {길이 $\ell_{\min}+\Delta\ell$};
+
+% Vertical ellipsis for intermediate lengths
+\node[lbl] at (4.50, -3.76) {$\vdots$};
+
+% =========================================================
+% Group 3: length ell_max = 4J = 3.60
+% =========================================================
+\drawcand{-4.54}{0.00}{3.60}
+\drawcand{-4.98}{0.90}{3.60}
+\node[lbl] at (4.95, -5.20) {$\ddots$};
+\drawcand{-5.82}{5.40}{3.60}
+
+\node[lbl, anchor=east] at (-0.30, -5.03) {길이 $\ell_{\max}$};
 
 \end{tikzpicture}
 \end{document}
