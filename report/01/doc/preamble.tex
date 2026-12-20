@@ -12,8 +12,12 @@
 \usepackage[HWP]{dhucs-interword}
 \usepackage{enumitem}
 \usepackage{float}
+\usepackage{flafter}
 \usepackage[section]{placeins}
 \usepackage{setspace}
+\usepackage{caption}
+\usepackage{etoolbox}
+\usepackage{needspace}
 
 % PDF Metadata
 \usepackage[hidelinks]{hyperref}
@@ -65,7 +69,8 @@
   {10pt}
   {}
 
-% Subsection: 1.1.1 제목, 12pt
+% Subsection: 1.1.1 제목, 12pt (keep heading with its opening paragraph)
+\preto\subsection{\needspace{6\baselineskip}}
 \titleformat{\subsection}
   {\normalfont\fontsize{12pt}{12pt}\bfseries}
   {\thesubsection}
@@ -98,13 +103,33 @@
 \setlength{\parskip}{0.6em}
 
 % Figures and tables float, so the text keeps filling the page when one does not fit.
-\renewcommand{\topfraction}{0.9}
-\renewcommand{\bottomfraction}{0.8}
-\renewcommand{\textfraction}{0.1}
-\renewcommand{\floatpagefraction}{0.8}
-\setcounter{topnumber}{3}
+\renewcommand{\topfraction}{0.88}
+\renewcommand{\bottomfraction}{0.75}
+\renewcommand{\textfraction}{0.12}
+\renewcommand{\floatpagefraction}{0.65}
+\setcounter{topnumber}{2}
 \setcounter{bottomnumber}{2}
-\setcounter{totalnumber}{4}
+\setcounter{totalnumber}{3}
+
+% Caption and table typography: distinct from body prose, with clean spacing above rules.
+\captionsetup{
+  font={small,stretch=1.18},
+  labelfont=bf,
+  labelsep=colon,
+  width=0.92\textwidth
+}
+\captionsetup[table]{position=top, skip=6pt, justification=centering}
+\captionsetup[figure]{position=bottom, skip=7pt}
+
+\AtBeginEnvironment{table}{%
+  \small
+  \setstretch{1.05}%
+  \renewcommand{\arraystretch}{1.14}%
+}
+
+\setlength{\floatsep}{14pt plus 3pt minus 2pt}
+\setlength{\textfloatsep}{16pt plus 3pt minus 3pt}
+\setlength{\intextsep}{14pt plus 3pt minus 2pt}
 
 % Floats on a page of their own start at the top of the page.
 \makeatletter

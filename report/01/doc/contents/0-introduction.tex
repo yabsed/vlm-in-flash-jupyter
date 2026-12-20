@@ -4,9 +4,9 @@
 
 휴대용 기기에서 대형 언어 모델(LLM)이나 시각-언어 모델(VLM)을 실행할 때에는 DRAM 용량이 모델 전체를 담기에 부족한 경우가 많다. 이에 가중치를 플래시에 저장해 두고, 입력마다 중요할 것으로 예상되는 행만 선택하여 DRAM으로 읽어 오는 방법이 연구되어 왔다 \cite{alizadeh2024}. 영상을 프레임 단위로 처리하는 VLM에서는 행을 선택하고 읽는 일이 프레임마다 모든 가중치 행렬에서 반복된다.
 
-플래시에서 행을 읽는 시간은 읽는 양뿐 아니라 선택한 행들의 배치에도 좌우된다. SSD의 처리량은 요청 크기가 커질수록 증가하다가 일정 크기에서 포화되므로 \cite{jeong2013}, 같은 수의 행을 읽더라도 행들이 연속되어 있을수록 읽기 시간이 짧다. Yang 등 \cite{yang2025}의 Neuron Chunking은 연속 구간의 길이별 읽기 시간을 측정하고, 추정 읽기 시간당 중요도가 높은 후보 구간부터 고르는 greedy 방법(이하 \textbf{Chunk Greedy})을 제안하였다.
+플래시에서 행을 읽는 시간은 읽는 양뿐 아니라 선택한 행들의 배치에도 좌우된다. SSD의 처리량은 요청 크기가 커질수록 증가하다가 일정 크기에서 포화되므로 \cite{jeong2013}, 같은 수의 행을 읽더라도 행들이 연속되어 있을수록 읽기 시간이 짧다. Yang 등 \cite{yang2025}의 Neuron Chunking은 연속 구간의 길이별 읽기 시간을 측정하고, 추정 읽기 시간 대비 중요도가 높은 후보 구간부터 고르는 greedy 방법(이하 \textbf{Chunk Greedy})을 제안하였다.
 
-본 논문은 Neuron Chunking의 다음 두 가지 점에서 출발한다.
+본 논문은 Neuron Chunking의 다음 두 가지 한계에서 출발한다.
 
 \begin{itemize}
 \item \textbf{문제의 최적해}: Neuron Chunking이 제안한 최적화 문제는 행 수의 상한만 제약한다. 이 경우 단일 연속 구간이 항상 최적해가 되어, 행 예산을 채우는 여러 구간의 선택을 평가하는 기준이 되지 못한다.
@@ -19,21 +19,21 @@
 
 \begin{enumerate}
 \item Neuron Chunking 문제의 최적해가 단일 연속 구간임을 보이고(\ref{sec:single-chunk}절), 정확히 $R$개의 행을 선택하는 문제로 다시 정의한다(\ref{sec:fixed-budget}절).
-\item 포화 전환점을 기준으로 연속 구간의 읽기 시간을 두 직선으로 근사한 two-line 지연 모델을 도입하고, 구간 벡터의 합으로 고정 예산에서의 최소 추정 읽기 시간 조건을 정리한다(\ref{sec:two-line}절).
-\item Dinkelbach 방법으로 비율 최대화 문제를 고정된 $q$의 선형 목적함수 문제로 바꾸고(\ref{sec:dinkelbach}절), 각 단계를 동적계획법으로 풀어 최적 mask를 구하는 Global DP를 제시한다(\ref{sec:dp}절).
+\item 포화 전환점을 기준으로 연속 구간의 읽기 시간을 두 직선으로 근사한 two-line 지연 모델을 도입하고, 구간 벡터의 합을 이용해 고정된 행 예산에서 추정 읽기 시간이 최소가 되는 조건을 보인다(\ref{sec:two-line}절).
+\item Dinkelbach 방법으로 비율 최대화 문제를 고정된 $q$에 대한 선형 목적함수 문제로 바꾸고(\ref{sec:dinkelbach}절), 각 단계를 동적계획법으로 풀어 최적 mask를 구하는 Global DP를 제시한다(\ref{sec:dp}절).
 \item 일정 길이의 타일을 단위로 행을 선택하는 Tiles를 제안한다. 계산 시간은 평균 $O(N)$이다(\ref{sec:tiles}절).
-\item 선택한 모든 구간의 길이가 전환점 이상이면 추정 읽기 시간이 최소가 되므로, 중요도 상위 $R$개 행(Top-$R$) 대비 보존한 중요도 비율만큼 최적 목적함수 값도 보장됨을 보인다(\ref{sec:guarantee}절).
+\item 선택한 모든 구간의 길이가 전환점 이상이면 추정 읽기 시간이 최소가 되므로, 중요도 상위 $R$개 행(Top-$R$) 대비 중요도 보존율이 최적 목적함수 값에 대한 비율 하한이 됨을 보인다(\ref{sec:guarantee}절).
 \end{enumerate}
 
 실험은 노트북과 Jetson Orin Nano의 두 장치에서 수행하였으며, 결과는 다음과 같다.
 
 \begin{itemize}
 \item \textbf{지연 모델}: 포화 전환점이 다른 두 SSD(208 KiB, 636 KiB)의 구간 읽기 시간을 two-line 모델이 각각 test MAPE 3.4\%, 5.3\%로 근사하였다.
-\item \textbf{최적해와의 비교}: 지연 모델의 중요도--추정 읽기 시간 평면에서 전환점 이상의 타일 길이를 쓴 Tiles와 Chunk Greedy는 Global DP 최적 곡선과 거의 겹쳤고, 타일 길이를 줄이면 Top-$R$로 수렴하였다.
+\item \textbf{최적해와의 비교}: 적합된 지연 모델 아래에서 타일 길이를 전환점 이상으로 둔 Tiles는 Chunk Greedy와 함께 Global DP 최적 곡선과 거의 겹쳤고, 타일 길이를 줄일수록 Top-$R$에 수렴하였다.
 \item \textbf{단일 행렬의 시간}: 실제 SSD 읽기 시간은 두 방법이 비슷하였으나, 행렬당 선택 시간이 0.2--2.6 ms에서 0.01--0.08 ms로 줄어 전체 시간이 단축되었다.
-\item \textbf{VLM 적용}: LLaVA-OneVision-Qwen2-0.5B의 168개 projection에서 두 방법의 영상 질문 정확도와 프레임당 읽기 시간은 비슷하였다. 그러나 프레임당 선택 시간이 Chunk Greedy는 71--107 ms로 누적되어 예산이 클 때 모든 행을 읽는 것보다 느려진 반면, Tiles는 2--7 ms에 그쳐 모든 조건에서 더 빨랐다.
+\item \textbf{VLM 적용}: LLaVA-OneVision-Qwen2-0.5B의 168개 projection에서 두 방법의 영상 질문 정확도와 프레임당 읽기 시간은 비슷하였다. 그러나 프레임당 선택 시간이 71--107 ms로 누적된 Chunk Greedy는 예산이 클 때 모든 행을 읽을 때보다 로딩 시간이 길어진 반면, Tiles는 선택 시간이 2--7 ms에 그쳐 모든 조건에서 더 짧은 로딩 시간을 보였다.
 \end{itemize}
 
 \section{논문의 구성}\label{sec:intro-outline}
 
-\ref{chap:background}장에서는 SSD의 처리량 포화 특성을 살펴본 뒤 행 선택 mask의 중요도와 추정 읽기 시간을 정의하고, Neuron Chunking의 목적함수와 선택 방법을 정리한다. \ref{chap:method}장에서는 문제를 다시 정의하고 two-line 모델, Global DP, Tiles와 최적값에 대한 보장을 제시한다. \ref{chap:experiments}장에서는 두 장치에서 수행한 지연 모델 적합, 지연 모델에서의 선택 방법 비교, 단일 행렬의 시간 측정, VLM 적용의 네 실험을 다룬다. \ref{chap:conclusion}장에서 결론을 맺는다. 실험을 재현하는 자료는 부록에 정리하였다.
+\ref{chap:background}장에서는 SSD의 처리량 포화 특성을 살펴본 뒤 행 선택 mask의 중요도와 추정 읽기 시간을 정의하고, Neuron Chunking의 목적함수와 선택 방법을 정리한다. \ref{chap:method}장에서는 문제를 다시 정의하고 two-line 모델, Global DP, Tiles와 시간당 중요도의 하한을 제시한다. \ref{chap:experiments}장에서는 두 장치의 SSD에 지연 모델을 적합하고, 지연 모델과 실제 SSD에서 행 선택 방법들을 비교한 뒤 VLM 전체에 적용하여 정확도와 프레임당 로딩 시간을 평가한다. \ref{chap:conclusion}장에서 결론을 맺는다. 실험을 재현하는 자료는 부록에 정리하였다.

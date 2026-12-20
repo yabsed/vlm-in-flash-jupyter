@@ -1,6 +1,6 @@
 \chapter{배경}\label{chap:background}
 
-이 장에서는 먼저 SSD의 처리량이 요청 크기에 따라 포화되는 특성을 살펴보고(\ref{sec:ssd}절), 이를 바탕으로 플래시에 저장된 가중치 행렬에서 읽을 행을 고르는 문제를 순서대로 구성한다. \ref{sec:mask}절과 \ref{sec:chunk}절에서는 읽을 행을 나타내는 이진 mask와 연속 구간 분할을 도입하고, \ref{sec:importance}절과 \ref{sec:ssd-latency}절에서는 각각 중요도와 추정 읽기 시간을 정의한다. 이어서 \ref{sec:objective}절에서는 두 양을 결합한 행 선택의 목적함수를, \ref{sec:chunk-greedy}절에서는 Neuron Chunking의 greedy 선택 방법인 Chunk Greedy를 정리한다.
+이 장에서는 먼저 SSD의 처리량이 요청 크기에 따라 포화되는 특성을 살펴보고(\ref{sec:ssd}절), 이를 바탕으로 플래시에 저장된 가중치 행렬에서 읽을 행을 선택하는 문제를 정의한다. \ref{sec:mask}절과 \ref{sec:chunk}절에서는 읽을 행을 나타내는 이진 mask와 연속 구간 분할을 도입하고, \ref{sec:importance}절과 \ref{sec:ssd-latency}절에서는 각각 중요도와 추정 읽기 시간을 정의한다. 이어서 \ref{sec:objective}절에서는 중요도와 추정 읽기 시간을 결합한 행 선택의 목적함수를, \ref{sec:chunk-greedy}절에서는 Neuron Chunking의 greedy 선택 방법인 Chunk Greedy를 정리한다.
 
 \section{SSD의 처리량 포화}\label{sec:ssd}
 
@@ -21,7 +21,7 @@ Jeong 등 \cite{jeong2013}의 연구 결과에 따르면, 플래시 메모리는
 
 \section{선택적 행 로딩}\label{sec:mask}
 
-휴대용 기기에서 LLM이나 VLM을 실행할 때 DRAM이 부족하면 가중치를 플래시에 저장해 두고, 입력마다 필요한 행만 읽어 오는 activation sparsification을 사용한다 \cite{alizadeh2024}. 입력 채널이 $N$개, 출력 채널이 $D$개인 선형 projection에서 입력 채널 $i$에 곱해지는 가중치 벡터 $w_i\in\mathbb R^D$를 플래시의 행 $i$에 저장하자. 읽을 행을 선택 mask $M=(M_0,\ldots,M_{N-1})\in\{0,1\}^N$으로 나타내어 $M_i=1$인 행만 읽으면, 입력 $x=(x_0,\ldots,x_{N-1})\in\mathbb R^N$에 대한 출력을 부분합
+휴대용 기기에서 LLM이나 VLM을 실행할 때 DRAM이 부족하면 가중치를 플래시에 저장해 두고, 입력마다 필요한 행만 읽어 오는 activation sparsification을 사용한다 \cite{alizadeh2024}. 입력 채널이 $N$개, 출력 채널이 $D$개인 선형 projection에서 입력 채널 $i$에 곱해지는 가중치 벡터 $w_i\in\mathbb R^D$가 가중치 행렬의 $i$번째 행으로 플래시에 저장되어 있다고 하자. 읽을 행을 선택 mask $M=(M_0,\ldots,M_{N-1})\in\{0,1\}^N$으로 나타내어 $M_i=1$인 행만 읽으면, 입력 $x=(x_0,\ldots,x_{N-1})\in\mathbb R^N$에 대한 출력을 부분합
 \[
 \hat y=\sum_{i=0}^{N-1}M_ix_iw_i
 \]
@@ -38,7 +38,7 @@ C_{j,\ell}=\{j,j+1,\ldots,j+\ell-1\}
 
 \section{중요도}\label{sec:importance}
 
-제외된 행 $i$가 출력에 만드는 오차는 $x_iw_i$이므로, 입력 activation의 크기가 큰 채널일수록 출력에 미치는 영향이 크다. 토큰 수가 $H$인 입력에서 토큰 $t$의 채널 $i$ activation을 $a_{t,i}$라 할 때, 행 $i$의 중요도 $v_i$와 mask $M$이 보존하는 중요도 $I(M)$은 다음과 같이 정의한다 \cite{yang2025}.
+행 $i$를 제외할 때 생기는 출력 오차는 $x_iw_i$이므로, 입력 activation의 크기가 큰 채널일수록 출력에 미치는 영향이 크다. 토큰 수가 $H$인 입력에서 토큰 $t$의 채널 $i$ activation을 $a_{t,i}$라 할 때, 행 $i$의 중요도 $v_i$와 mask $M$이 보존하는 중요도 $I(M)$은 다음과 같이 정의한다 \cite{yang2025}.
 \[
 v_i=\frac1H\sum_{t=1}^{H}|a_{t,i}|,
 \qquad
@@ -74,9 +74,9 @@ L(M)=\sum_{C\in\mathcal C(M)}L(C).
 
 \section{행 선택의 목적함수}\label{sec:objective}
 
-이제 각 mask $M\in\{0,1\}^N$에 대해 중요도 $I(M)$과 추정 읽기 시간 $L(M)$이 정해졌으므로, 행 예산 $R$에서 무엇을 최적화할지가 문제로 남는다. 중요도가 가장 큰 $R$개 행을 고르는 \textbf{Top-$R$}은 $\|M\|_1=R$에서 $I(M)$만 최대화한다. 그러나 중요한 행들이 플래시에서 넓게 흩어져 있으면 짧은 구간을 많이 읽게 되어 $L(M)$이 커지며, 특히 채널 중요도가 고르게 분포하는 VLM에서는 산발적 읽기에 따른 지연이 크다.
+이제 각 mask $M\in\{0,1\}^N$에 대해 중요도 $I(M)$과 추정 읽기 시간 $L(M)$이 정해졌으므로, 주어진 행 예산 $R$에서 어떤 기준을 최대화할지 정해야 한다. 중요도가 가장 큰 $R$개 행을 고르는 \textbf{Top-$R$}은 $\|M\|_1=R$에서 $I(M)$만 최대화한다. 그러나 중요한 행들이 플래시상에 불연속적으로 흩어져 있으면 짧은 구간을 여러 번 읽게 되어 $L(M)$이 커지며, 특히 채널 중요도가 고르게 분포하는 VLM에서는 산발적 읽기에 따른 지연이 크다.
 
-Yang 등 \cite{yang2025}의 Neuron Chunking은 중요도와 읽기 시간을 함께 반영하기 위해, 행 예산 $R$ 아래에서 단위 추정 읽기 시간당 중요도를 최대화하는 다음 문제를 제안하였다.
+Yang 등 \cite{yang2025}의 Neuron Chunking은 중요도와 읽기 시간을 함께 반영하기 위해, 행 예산 $R$ 아래에서 추정 읽기 시간 대비 중요도의 비율을 최대화하는 다음 문제를 제안하였다.
 \[
 \max_{\substack{M\in\{0,1\}^N\\1\le\|M\|_1\le R}}
 \frac{I(M)}{L(M)}.

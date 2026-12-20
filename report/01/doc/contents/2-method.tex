@@ -1,6 +1,6 @@
 \chapter{문제 정의와 제안 방법}\label{chap:method}
 
-이 장에서는 먼저 Neuron Chunking 문제의 최적해가 단일 연속 구간이 됨을 보이고, 문제를 정확히 $R$개 행을 선택하는 형태로 바꾼다. 이어서 SSD의 처리량 포화를 반영한 two-line 지연 모델을 도입한 뒤, Dinkelbach 방법과 동적계획법으로 최적 mask를 구하는 Global DP, 계산이 가벼운 선택 방법인 Tiles, 그리고 선택한 mask가 최적값에 얼마나 가까운지에 대한 보장을 차례로 제시한다.
+이 장에서는 먼저 Neuron Chunking 문제의 최적해가 단일 연속 구간이 됨을 보이고, 문제를 정확히 $R$개 행을 선택하는 형태로 바꾼다. 이어서 SSD의 처리량 포화를 반영한 two-line 지연 모델을 도입한 뒤, Dinkelbach 방법과 동적계획법으로 최적 mask를 구하는 Global DP, 계산이 가벼운 선택 방법인 Tiles, 그리고 선택한 mask의 시간당 중요도가 최적값의 몇 퍼센트 이상인지 보장하는 하한을 차례로 제시한다.
 
 \section{Neuron Chunking 문제의 최적해}\label{sec:single-chunk}
 
@@ -33,7 +33,7 @@ $w_C>0$이고 $\sum_Cw_C=1$이므로, 전체 비율은 각 구간의 비율을 �
 \[
 1\le|C^\star|\le\|M^\star\|_1\le R
 \]
-이므로 행 예산을 만족한다. 앞선 부등식에 의해 $C^\star$의 비율은 $M^\star$보다 작지 않고, $M^\star$의 최적성에 의해 더 클 수도 없다. 따라서 $C^\star$도 최적해다.
+이므로 행 예산을 만족한다. 앞선 부등식으로부터 $C^\star$의 비율은 $M^\star$의 비율 이상이고, $M^\star$가 최적해이므로 그보다 클 수도 없다. 따라서 $C^\star$도 최적해다.
 
 따라서 단일 연속 구간으로 이루어진 최적해가 존재하며, 원래 문제는 길이가 $R$ 이하인 모든 연속 구간 중 $I(C)/L(C)$를 최대화하는 구간을 찾는 문제가 된다.
 \[
@@ -57,13 +57,6 @@ $w_C>0$이고 $\sum_Cw_C=1$이므로, 전체 비율은 각 구간의 비율을 �
 
 \section{Two-line 지연 모델}\label{sec:two-line}
 
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.98\textwidth]{figures/method/two_line_vectors.pdf}
-    \caption{처리량 포화와 two-line 모델의 구간 벡터 해석. (a)~구간 길이가 $\ell_0$ 이상이면 처리량이 포화된다. (b)~이에 대응하는 two-line 모델에서 $|C|<\ell_0$인 구간 벡터는 기울기가 $\alpha$보다 크고, $|C|\ge\ell_0$인 구간 벡터는 원점을 지나는 최소 기울기 $\alpha$ 직선 위에 놓인다. (c)~가로축 예산 $R$까지 구간 벡터들을 더할 때, 길이가 $\ell_0$ 이상인 구간들의 합은 구간 수와 관계없이 최소 추정 읽기 시간 $(R,\alpha R)$에 도달한다.}
-    \label{fig:two-line-vectors}
-\end{figure}
-
 SSD의 읽기 처리량은 요청 크기가 커질수록 증가하다가 일정 크기 $\ell_0>0$ 이상에서 포화된다(그림~\ref{fig:two-line-vectors}(a)). 포화 구간의 행당 읽기 시간을 $\alpha>0$, 짧은 요청에서 붙는 절편 계수를 $0\le\lambda\le\alpha$라 두면, 길이 $\ell$행인 연속 구간의 읽기 시간 $T[\ell]$을 다음의 두 직선(two-line) 모델 $T(\ell)$로 근사할 수 있다.
 \[
 \boxed{
@@ -78,6 +71,13 @@ T(\ell)=
 \]
 두 직선은 전환점 $\ell=\ell_0$에서 연속이며, 읽을 행이 없을 때에는 $T(0)=0$이라 둔다. 모델의 계수 $\alpha,\lambda$와 전환점 $\ell_0$는 SSD 구간 읽기 시간 측정값에 적합하여 결정한다.
 
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.98\textwidth]{figures/method/two_line_vectors.pdf}
+    \caption{처리량 포화와 two-line 모델의 구간 벡터 해석. (a)~구간 길이가 $\ell_0$ 이상이면 처리량이 포화된다. (b)~이에 대응하는 two-line 모델에서 $|C|<\ell_0$인 구간 벡터는 기울기가 $\alpha$보다 크고, $|C|\ge\ell_0$인 구간 벡터는 원점을 지나는 최소 기울기 $\alpha$ 직선 위에 놓인다. (c)~선택한 행의 합이 예산 $R$이 되도록 구간 벡터들을 더할 때, 길이가 $\ell_0$ 이상인 구간들의 합은 구간 수와 관계없이 최소 추정 읽기 시간 $(R,\alpha R)$에 도달한다.}
+    \label{fig:two-line-vectors}
+\end{figure}
+
 이하 단일 구간 $C$의 추정 읽기 시간을 $L(C)=T(|C|)$로 두고, 각 구간을 (행 수, 추정 읽기 시간) 평면의 벡터 $\bigl(|C|,L(C)\bigr)$로 나타내자(그림~\ref{fig:two-line-vectors}(b)). 벡터의 기울기는 행당 읽기 시간 $L(C)/|C|$이므로 구간이 길어질수록 기울기가 줄어들다가 $|C|\ge\ell_0$에서 원점을 지나는 최소 기울기 직선 $y=\alpha x$ 위에 놓인다.
 
 정확히 $R$개 행을 선택한 mask $M$의 전체 행 수와 추정 읽기 시간은 구간 벡터들의 합
@@ -88,13 +88,6 @@ T(\ell)=
 
 \section{Dinkelbach 방법을 이용한 최적 비율 탐색}\label{sec:dinkelbach}
 
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.50\textwidth]{figures/method/dinkelbach_lines.pdf}
-    \caption{$(q,\,I(M)-qL(M))$ 평면에서의 Dinkelbach 탐색. 가능한 각 mask $M$은 가로축 절편이 $I(M)/L(M)$인 감소 직선에 대응하므로, 최적 비율 $q^\star$는 가장 오른쪽 가로축 교점이다. 각 단계는 현재 $q_k$에서 가장 높이 있는 직선 $M_k$를 찾고 그 직선의 가로축 교점 $q_{k+1}=I(M_k)/L(M_k)$로 이동한다.}
-    \label{fig:dinkelbach-lines}
-\end{figure}
-
 앞 절의 two-line 지연 모델 아래에서 \ref{sec:fixed-budget}절의 최적 비율을
 \[
 q^\star=
@@ -103,9 +96,16 @@ q^\star=
 \]
 이라 하자($1\le R\le N$, $v_i\ge0$). 분자와 분모가 모두 구간 합인 비율은 부분문제끼리 바로 더할 수 없으므로 동적계획법을 직접 적용하기 어렵다.
 
-이를 해결하기 위해 가능한 각 mask $M$ ($\|M\|_1=R$)을 가로축이 $q$이고 세로축이 $I(M)-qL(M)$인 평면 위의 직선으로 나타내자(그림~\ref{fig:dinkelbach-lines}). 모든 가능한 mask는 $L(M)\ge T(R)>0$을 만족하므로 각 직선은 음의 기울기 $-L(M)$을 가지며, 세로값이 $0$이 되는 가로축 교점이 바로 그 mask의 목적함수 값 $q=I(M)/L(M)$이다. 따라서 비율 $I(M)/L(M)$을 최대화하는 문제는 직선들의 가로축 교점 중 가장 오른쪽에 있는 점 $q^\star$를 찾는 문제와 같다.
+이를 해결하기 위해 예산 조건 $\|M\|_1=R$을 만족하는 각 mask $M$을 가로축이 $q$이고 세로축이 $I(M)-qL(M)$인 평면 위의 직선으로 나타내자(그림~\ref{fig:dinkelbach-lines}). 조건을 만족하는 모든 mask는 $L(M)\ge T(R)>0$이므로 각 직선은 음의 기울기 $-L(M)$을 가지며, 세로값이 $0$이 되는 가로축 교점이 바로 그 mask의 목적함수 값 $q=I(M)/L(M)$이다. 따라서 비율 $I(M)/L(M)$을 최대화하는 문제는 직선들의 가로축 교점 중 가장 오른쪽에 있는 점 $q^\star$를 찾는 문제와 같다.
 
-Dinkelbach 방법 \cite{dinkelbach1967}은 고정된 $q$에서 가장 높이 있는 직선의 높이를 구하는 선형 목적함수 문제
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.50\textwidth]{figures/method/dinkelbach_lines.pdf}
+    \caption{$(q,\,I(M)-qL(M))$ 평면에서의 Dinkelbach 탐색. 예산 조건을 만족하는 각 mask $M$은 가로축 절편이 $I(M)/L(M)$인 감소 직선에 대응하므로, 최적 비율 $q^\star$는 가장 오른쪽 가로축 교점이다. 각 단계에서는 현재 $q_k$에서 가장 위에 놓인 직선 $M_k$를 찾고 그 직선의 가로축 교점 $q_{k+1}=I(M_k)/L(M_k)$로 이동한다.}
+    \label{fig:dinkelbach-lines}
+\end{figure}
+
+Dinkelbach 방법 \cite{dinkelbach1967}은 고정된 $q$에서 가장 위에 놓인 직선의 높이를 구하는 선형 목적함수 문제
 \[
 F_R(q)=
 \max_{\substack{M\in\{0,1\}^N\\\|M\|_1=R}}
@@ -117,7 +117,7 @@ F_R(q)=
 q_{k+1}=\frac{I(M_k)}{L(M_k)}
 }
 \]
-으로 갱신한다. 양의 높이에서 음의 기울기로 내려가므로 교점은 항상 오른쪽으로 이동하며($q_k<q_{k+1}\le q^\star$), 가능한 mask의 수가 유한하므로 정확한 산술 아래에서는 유한 번의 반복 만에 $q^\star$에 도달한다. 구현에서는 길이 $R$의 단일 연속 구간 중 중요도가 가장 큰 mask에서 시작하고, float64 반올림 오차를 고려해 상대 허용 오차 $10^{-6}$에서 종료한다.
+으로 갱신한다. 양의 높이에서 음의 기울기로 내려가므로 교점은 항상 오른쪽으로 이동하며($q_k<q_{k+1}\le q^\star$), 조건을 만족하는 mask의 수가 유한하므로 실수 연산의 반올림 오차가 없다면 유한 번의 반복 안에 $q^\star$에 도달한다. 구현에서는 길이 $R$의 단일 연속 구간 중 중요도가 가장 큰 mask에서 시작하고, float64 반올림 오차를 고려해 상대 허용 오차 $10^{-6}$에서 종료한다.
 
 \section{고정된 \texorpdfstring{$q$}{q}에서의 동적계획법}\label{sec:dp}
 
@@ -129,16 +129,16 @@ I(M)-qL(M)=\sum_{C\in\mathcal C(M)}\bigl(I(C)-qL(C)\bigr).
 
 \subsection{상태 정의와 점화식}\label{sec:dp-fixed-q}
 
-\begin{figure}[H]
+구간 읽기 시간 $L(C)=T(|C|)$는 연속된 $1$ 구간 전체의 길이에 따라 정해지므로, 마지막으로 제외한 행($0$)을 경계로 자르면 오른쪽이 하나의 온전한 구간이 되어 왼쪽과 독립적으로 분리된다. 이때 마지막 $0$을 기준으로 구간을 분리할 때마다 제외한 행의 개수가 정확히 $1$씩 줄어들므로, 제외한 행($0$)의 개수 $z$와 선택한 행($1$)의 개수 $r$을 상태로 잡는다.
+
+구체적으로 $D_{z,r}$를 앞의 $z+r$개 행에서 $z$개를 제외하고 $r$개를 선택했을 때의 $I-qL$ 최댓값이라 하자($0\le z\le N-R$, $0\le r\le R$). $z\ge1$일 때 앞의 $z+r$개 행을 마지막 $0$을 기준으로 나누면, 그 왼쪽에는 제외한 행 $z-1$개와 선택한 행 $t$개($0\le t\le r$)가 남고 오른쪽에는 선택한 행 $r-t$개가 하나의 마지막 연속 구간을 이룬다(그림~\ref{fig:dp-decomposition}). 왼쪽 부분과 경계 $0$을 합친 행 수가 $z+t$이므로 이 마지막 구간은 시작 행이 $z+t$이고 길이가 $r-t$인 $C_{z+t,r-t}$이다.
+
+\begin{figure}[htbp]
     \centering
     \includegraphics[width=0.76\textwidth]{figures/method/dp_decomposition.pdf}
     \caption{고정된 $q$에서의 DP 상태 분할. 앞의 $z+r$개 행을 마지막 제외 행($0$)에서 자르면 왼쪽 부분문제(제외 $z-1$개, 선택 $t$개)와 오른쪽 마지막 연속 구간 $C_{z+t,r-t}$(길이 $r-t$)가 분리되어 두 부분의 $I-qL$을 독립적으로 더할 수 있다.}
     \label{fig:dp-decomposition}
 \end{figure}
-
-구간 읽기 시간 $L(C)=T(|C|)$는 연속된 $1$ 구간 전체의 길이에 따라 정해지므로, 마지막으로 제외한 행($0$)을 경계로 자르면 오른쪽이 하나의 온전한 구간이 되어 왼쪽과 독립적으로 분리된다. 이때 경계 $0$ 하나를 떼어낼 때마다 제외한 행의 개수가 정확히 $1$씩 줄어들므로, 제외한 행($0$)의 개수 $z$와 선택한 행($1$)의 개수 $r$을 상태로 잡는다.
-
-구체적으로 $D_{z,r}$를 앞의 $z+r$개 행에서 $z$개를 제외하고 $r$개를 선택했을 때의 $I-qL$ 최댓값이라 하자($0\le z\le N-R$, $0\le r\le R$). $z\ge1$일 때 앞의 $z+r$개 행을 마지막 $0$을 기준으로 나누면, 그 왼쪽에는 제외한 행 $z-1$개와 선택한 행 $t$개($0\le t\le r$)가 남고 오른쪽에는 선택한 행 $r-t$개가 하나의 마지막 연속 구간을 이룬다(그림~\ref{fig:dp-decomposition}). 왼쪽 부분과 경계 $0$을 합친 행 수가 $z+t$이므로 이 마지막 구간은 시작 행이 $z+t$이고 길이가 $r-t$인 $C_{z+t,r-t}$이다.
 
 경계 $0$이 왼쪽의 구간들과 마지막 구간 $C_{z+t,r-t}$를 분리하므로, 전체 목적함수는 왼쪽의 최적값 $D_{z-1,t}$와 마지막 구간의 $I-qL$을 더한 값이다. 가능한 모든 $t$를 비교하면 다음 점화식을 얻는다.
 \[
@@ -199,13 +199,6 @@ O\bigl((N-R+1)(R+1)\bigr)
 
 \section{타일 기반 행 선택}\label{sec:tiles}
 
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.76\textwidth]{figures/method/tiles_layout.pdf}
-    \caption{Tiles의 두 비중첩 타일 배치 $\mathcal T_1,\mathcal T_2$. 시작 위치를 반 타일($d=\lfloor B/2\rfloor$)만큼 어긋나게 둔 두 배치에서 각각 중요도 $I(C)$가 큰 상위 $K$개 타일을 선택하며, $\mathcal T_1$의 타일 경계에 걸려 나뉘는 고중요도 구간을 $\mathcal T_2$가 온전히 포착한다.}
-    \label{fig:tiles-layout}
-\end{figure}
-
 Global DP는 행렬이 커지면 계산 시간이 길고, Chunk Greedy는 여러 길이의 중첩 후보를 많이 만들어 정렬한다. \textbf{Tiles}는 행을 일정 길이 $B$의 겹치지 않는 타일로 나누어 후보 수를 줄이고, 타일 길이 $B$ 하나로 중요도와 추정 읽기 시간 사이의 균형을 조절한다.
 
 \subsection{타일 배치와 선택 절차}\label{sec:tiles-algo}
@@ -219,7 +212,14 @@ Global DP는 행렬이 커지면 계산 시간이 길고, Chunk Greedy는 여러
 \end{aligned}
 }
 \]
-이다. 끝 행이 $N-1$을 넘는 타일은 제외하고, 각 배치에서 mask를 독립적으로 구성한다(그림~\ref{fig:tiles-layout}). 반 타일만큼 어긋난 $\mathcal T_2$는 중요한 행들이 $\mathcal T_1$의 타일 경계에 걸려 나뉘는 경우를 보완한다.
+이다. 끝 행이 $N-1$을 넘는 타일은 제외하고, 각 배치에서 mask를 독립적으로 구성한다(그림~\ref{fig:tiles-layout}). 타일 길이의 절반만큼 어긋난 $\mathcal T_2$는 중요한 행들이 $\mathcal T_1$의 타일 경계에 걸려 나뉘는 경우를 보완한다.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.76\textwidth]{figures/method/tiles_layout.pdf}
+    \caption{Tiles의 두 비중첩 타일 배치 $\mathcal T_1,\mathcal T_2$. 시작 위치를 타일 길이의 절반($d=\lfloor B/2\rfloor$)만큼 어긋나게 둔 두 배치에서 각각 중요도 $I(C)$가 큰 상위 $K$개 타일을 선택하므로, $\mathcal T_1$에서 타일 경계에 걸려 나뉘는 중요 행들을 $\mathcal T_2$에서는 한 타일 안에 묶을 수 있다.}
+    \label{fig:tiles-layout}
+\end{figure}
 
 행 예산을
 \[
@@ -233,11 +233,11 @@ K=\left\lfloor\frac RB\right\rfloor,
 
 \subsection{\texorpdfstring{$B=1$}{B=1}에서의 중요도 최대화}\label{sec:tiles-b1}
 
-$B=1$이면 $d=0$이어서 두 배치가 모두 개별 행 $\{C_{0,1},\ldots,C_{N-1,1}\}$이 되고, $K=R$, $r=0$이므로 중요도가 가장 큰 $R$개 행을 그대로 고르게 된다. 따라서 $B=1$인 Tiles는 Top-$R$과 일치하며, $\|M\|_1=R$인 모든 mask 가운데 중요도 $I(M)$을 전역 최대화한다. 반면 선택한 행들이 넓게 흩어져 있으면 짧은 구간이 많아져 추정 읽기 시간 $L(M)$이 커진다.
+$B=1$이면 $d=0$이어서 두 배치가 모두 개별 행 $\{C_{0,1},\ldots,C_{N-1,1}\}$이 되고, $K=R$, $r=0$이므로 중요도가 가장 큰 $R$개 행을 그대로 고르게 된다. 따라서 $B=1$인 Tiles는 Top-$R$과 일치하며, $\|M\|_1=R$인 모든 mask 가운데 중요도 $I(M)$을 전역 최대화한다. 반면 선택한 행들이 여러 위치에 흩어져 있으면 짧은 구간이 많아져 추정 읽기 시간 $L(M)$이 커진다.
 
 \subsection{\texorpdfstring{$B\ge\ell_0$}{B >= l0}에서의 추정 읽기 시간 최소화}\label{sec:tiles-bsat}
 
-$B\ge\ell_0$이고 $R\ge B$이면 선택한 $K$개 완전 타일의 길이가 모두 전환점 $\ell_0$ 이상이다. 그림~\ref{fig:two-line-vectors}(c)에서 이 타일들의 구간 벡터는 모두 최소 기울기 직선 $y=\alpha x$를 따라 이동하므로, 추가 지연은 완전 타일과 합쳐지지 않은 잔여 구간에서만 발생할 수 있다. 따라서
+$B\ge\ell_0$이고 $R\ge B$이면 선택한 $K$개 완전 타일의 길이가 모두 전환점 $\ell_0$ 이상이다. 그림~\ref{fig:two-line-vectors}(c)에서 이 타일들의 구간 벡터는 모두 최소 기울기 직선 $y=\alpha x$를 따라 더해지므로, 추가 지연은 완전 타일과 합쳐지지 않은 잔여 구간에서만 발생할 수 있다. 따라서
 \[
 \alpha R
 \le L(M_{\mathrm{Tiles}})
@@ -245,9 +245,9 @@ $B\ge\ell_0$이고 $R\ge B$이면 선택한 $K$개 완전 타일의 길이가 �
 \]
 이다. 특히 $r=0$이거나 잔여 구간이 완전 타일과 인접해 합쳐지면 모든 구간의 길이가 $\ell_0$ 이상이 되어 전역 최소 추정 읽기 시간 $L(M_{\mathrm{Tiles}})=\alpha R$을 달성한다. 이처럼 타일 길이 $B$를 $1$에서 $\ell_0$ 이상으로 늘리면 중요도 최대화에서 추정 읽기 시간 최소화로 선택 기준이 연속적으로 이동한다.
 
-\section{최적 비율에 대한 하한 보장}\label{sec:guarantee}
+\section{시간당 중요도의 하한 보장}\label{sec:guarantee}
 
-행 예산 $\|M\|_1=R$인 임의의 mask $M$에 대해 목적함수 비율을 $q(M)=I(M)/L(M)$이라 쓰고, 중요도가 가장 큰 $R$개 행을 고른 Top-$R$ mask의 중요도를 $I_T$라 하자. 가능한 모든 mask는 $I(M)\le I_T$(\ref{sec:tiles-b1}절)와 $L(M)\ge\alpha R$(\ref{sec:two-line}절)을 만족하므로 최적 비율은 $q^\star\le I_T/(\alpha R)$이다. 따라서 $I_T>0$일 때 임의의 mask $M$에 대해 다음 하한이 성립한다.
+행 예산 $\|M\|_1=R$인 임의의 mask $M$에 대해 목적함수 값인 읽기 시간당 중요도를 $q(M)=I(M)/L(M)$이라 쓰고, 중요도가 가장 큰 $R$개 행을 고른 Top-$R$ mask의 중요도를 $I_T$라 하자. 예산을 만족하는 모든 mask는 $I(M)\le I_T$(\ref{sec:tiles-b1}절)와 $L(M)\ge\alpha R$(\ref{sec:two-line}절)을 만족하므로 시간당 중요도의 최적값은 $q^\star\le I_T/(\alpha R)$이다. 따라서 $I_T>0$일 때 최적값 대비 시간당 중요도의 하한은 다음과 같다.
 \[
 \boxed{
 \frac{q(M)}{q^\star}
@@ -255,7 +255,7 @@ $B\ge\ell_0$이고 $R\ge B$이면 선택한 $K$개 완전 타일의 길이가 �
 =\frac{I(M)}{I_T}\,\frac{\alpha R}{L(M)}.
 }
 \]
-우변의 첫째 항은 Top-$R$ 대비 중요도 보존율이고 둘째 항은 최소 추정 읽기 시간 $\alpha R$과 $L(M)$의 비이다. 두 항은 모두 $0$과 $1$ 사이에 있으며, Global DP로 $q^\star$를 직접 구하지 않고도 임의의 mask가 최적 비율에 얼마나 가까운지 확인할 수 있다.
+우변의 첫째 항은 Top-$R$ 대비 중요도 보존율이고 둘째 항은 최소 추정 읽기 시간 $\alpha R$과 $L(M)$의 비이다. 두 항은 모두 $0$과 $1$ 사이에 있으며, Global DP 없이 선택한 mask의 시간당 중요도가 최적값에 얼마나 가까운지 확인할 수 있다.
 
 특히 선택한 모든 구간의 길이가 전환점 $\ell_0$ 이상이면 $L(M)=\alpha R$이 되어 둘째 항이 $1$이므로, 하한이 중요도 보존율 하나로 단순해진다.
 \[
@@ -264,6 +264,6 @@ $B\ge\ell_0$이고 $R\ge B$이면 선택한 $K$개 완전 타일의 길이가 �
 \ge\frac{I(M)}{I_T}.
 }
 \]
-이 조건에서는 추정 읽기 시간이 이미 최솟값에 도달해 있으므로, Top-$R$ 중요도의 $95\%$를 보존하면 목적함수 비율도 최적값 $q^\star$의 $95\%$ 이상이 보장된다. 여기서 하한의 달성과 비율 보장은 two-line 지연 모델의 추정 읽기 시간을 기준으로 한다.
+이 조건에서는 추정 읽기 시간이 이미 최솟값에 도달해 있으므로, Top-$R$ 중요도의 $95\%$를 보존하면 시간당 중요도도 최적값 $q^\star$의 $95\%$ 이상이 보장된다. 여기서 하한의 달성과 비율 보장은 two-line 지연 모델의 추정 읽기 시간을 기준으로 한다.
 
 $B\ge\ell_0$, $R\ge B$인 Tiles에서 $r=0$이거나 잔여 구간이 선택된 완전 타일과 인접하면 모든 구간의 길이가 $\ell_0$ 이상이므로 위 하한 $I(M_{\mathrm{Tiles}})/I_T$가 그대로 성립한다. 반면 $0<r<\ell_0$이고 잔여 구간이 완전 타일과 떨어져 있으면 길이 $r$인 짧은 구간 때문에 $L(M_{\mathrm{Tiles}})=\alpha R+\lambda(\ell_0-r)>\alpha R$이 되므로, 첫 식의 일반 하한이 적용된다.
