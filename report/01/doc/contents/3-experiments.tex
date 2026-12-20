@@ -1,270 +1,182 @@
 \chapter{실험}\label{chap:experiments}
-\begingroup
-\preto\section{\Needspace{6\baselineskip}}
 
-2장에서 살펴본 SSD 처리량 포화가 두 장치에서도 관측되는지, 3장의 two-line 모델이 읽기 시간을 얼마나 잘 근사하는지 먼저 확인한다(\ref{sec:exp-latency}절). 이 모델에서 포화 전환점 이상의 타일은 추정 읽기 시간을 최솟값에 가깝게 유지한다. 실제 중요도 자료에서 이러한 Tiles가 Global DP의 시간당 중요도에 얼마나 가까운지 살핀 뒤(\ref{sec:exp-model}절), 적은 후보를 고르는 데서 오는 선택 시간 절감이 실제 SSD 로딩과 VLM의 프레임당 로딩에도 나타나는지 확인한다(\ref{sec:exp-real}, \ref{sec:exp-vlm}절).
+제3장의 분석을 바탕으로 타일 길이에 따른 보존 중요도와 읽기 시간의 관계를 두 SSD에서 평가하였다. 먼저 장치별로 two-line 지연 모델을 적합하여 Tiles의 시간당 중요도를 Global DP의 최적값 및 \ref*{sec:guarantee}절의 하한과 비교하였다. 이어서 행 선택을 포함한 전체 시간과 VLM의 프레임당 로딩 시간을 측정하였다.
 
-모든 실험은 표~\ref{tab:environment}의 노트북과 Jetson Orin Nano에서 같은 절차로 수행하였다. Jetson Orin Nano는 Neuron Chunking \cite{yang2025}이 기본 평가에 사용한 장치와 보드·SSD 구성이 같다.
+\Needspace{5\baselineskip}
+\section{SSD의 처리량 포화와 구간 읽기 시간}\label{sec:exp-latency}
 
-\begin{table}[htbp]
+두 장치에서 1--768 KiB 범위의 432개 요청 크기에 대해 구간 읽기 시간을 각각 7회 측정하였다. 각 크기에서 앞 4회의 중앙값으로 \ref*{sec:two-line}절의 two-line 모델을 적합하고, 뒤 3회의 중앙값으로 예측 오차를 평가하였다.
+
+\begin{figure}[htbp]
     \centering
-    \caption{실험 장치}
-    \label{tab:environment}
-    \footnotesize
-    \setlength{\tabcolsep}{6pt}
-    \begin{tabular}{@{}lll@{}}
-        \toprule
-        항목 & 노트북 & Jetson Orin Nano \\
-        \midrule
-        기기 & Lenovo IdeaPad Pro 5 16AHP9 & Jetson Orin Nano Dev Kit \\
-        CPU & Ryzen 7 8845HS (8C/16T) & Cortex-A78AE (6C, 1.728 GHz) \\
-        메모리 & 13.4 GiB & 7.4 GiB (CPU·GPU 공유) \\
-        GPU & RTX 3050 Laptop (6 GB) & 내장 Orin GPU \\
-        SSD & WD\_BLACK SN850X 1 TB (PCIe 4.0) & SK hynix Gold P31 500 GB (PCIe 3.0) \\
-        파일 시스템 & btrfs, 스케줄러 \texttt{none} & ext4, 스케줄러 \texttt{none} \\
-        운영체제 & Fedora Linux 44 (kernel 7.2.10) & Ubuntu 22.04.5 (R36.4.4, \texttt{MAXN\_SUPER}) \\
-        \bottomrule
-    \end{tabular}
-\end{table}
-
-\section{Chunk 크기에 따른 SSD 읽기 시간}\label{sec:exp-latency}
-
-\subsection{측정과 모델 적합}\label{sec:exp-latency-setup}\label{sec:exp-latency-fit}
-
-두 SSD에서 요청 크기 1--768 KiB의 chunk당 읽기 시간을 6개 스레드와 O\_DIRECT로 측정하였다. 432개 요청 크기의 순서를 무작위로 섞어 측정을 7회 반복하고, 앞의 4회 중앙값으로 two-line 모델을 적합한 뒤 나머지 3회 중앙값으로 예측 오차를 평가하였다. 전 구간을 한 직선으로 근사하는 affine 모델도 같은 방식으로 평가하였다.
-
-\subsection{처리량 포화와 적합 결과}\label{sec:exp-latency-results}
-
-그림~\ref{fig:throughput}에서 두 SSD 모두 요청 크기가 커질수록 처리량의 증가가 둔해졌다. 노트북에서는 일정 크기 이후 처리량이 대체로 평평해졌고, Jetson에서는 평평해지는 구간이 측정 범위의 끝에 가까웠다.
-
-\Needspace{13\baselineskip}
-\begin{figure}[H]
-    \centering
-    \begin{minipage}[t]{0.485\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{figures/01/01_throughput.png}\\[0.2em]
-        {\footnotesize (a) 노트북}
-    \end{minipage}\hfill
-    \begin{minipage}[t]{0.485\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{figures/01/01_throughput_jetson.png}\\[0.2em]
-        {\footnotesize (b) Jetson Orin Nano}
-    \end{minipage}
-    \caption{두 장치에서 측정한 요청 크기별 처리량. 수직선은 적합 자료의 최고 처리량 위치와 Chunk Greedy의 최대 후보 크기에 쓰는 99\% 처리량 기준을 나타낸다.}
+    \deviceplots{01/01_throughput}
+    \caption{요청 크기별 처리량. 수직선은 적합 자료에서 처리량이 가장 높은 크기와 평활한 처리량이 최고치의 99\%에 처음 도달한 크기를 나타낸다.}
     \label{fig:throughput}
 \end{figure}
 
-적합한 two-line 모델의 전환점 $x_0$는 노트북에서 208 KiB, Jetson에서 636 KiB이다. 요청 크기 $x$(KiB)에 대한 예측 읽기 시간(µs)은 각각
-\[
-\begin{aligned}
-T^{\text{노트북}}(x)&\approx
-\begin{cases}
-12.22+0.1251\,x, & 0<x<208,\\
-0.1838\,x, & x\ge208,
-\end{cases}\\[0.4em]
-T^{\text{Jetson}}(x)&\approx
-\begin{cases}
-28.11+0.2803\,x, & 0<x<636,\\
-0.3245\,x, & x\ge636
-\end{cases}
-\end{aligned}
-\]
-이다.
+두 SSD 모두 요청 크기가 커질수록 처리량의 증가가 둔해졌다(그림~\ref{fig:throughput}). 노트북에서는 직선 하나로 근사할 때보다 two-line 모델의 예측 오차가 작았다. Jetson에서는 전환점이 측정 상한에 가깝고 두 모델의 오차가 비슷하여 포화 이후의 비례 구간을 뚜렷하게 구별하기 어려웠다(부록~\ref{sec:appendix-ssd}절).
 
-평가 자료에서 two-line 모델의 평균 절대 백분율 오차(MAPE)는 노트북에서 3.4\%로, affine 모델의 10.5\%보다 작았다. Jetson에서는 두 모델의 오차가 모두 약 5.3\%였다. 추정 전환점이 측정 상한인 768 KiB에 가까워, 이 자료로 포화 이후의 비례 구간을 단일 직선과 뚜렷하게 구별하기 어렵다. 상세한 측정 절차와 모델별 오차는 부록에 정리하였다.
-
-\section{지연 모델에서의 선택 알고리즘 비교}\label{sec:exp-model}
-
-\ref{sec:tiles}절의 분석에 따르면 전환점 이상의 타일은 추정 읽기 시간을 최솟값에 가깝게 유지하고, 길이 1의 타일은 Top-$R$과 일치한다. 이 절에서는 실제 언어 모델에서 수집한 중요도에 two-line 지연 모델을 적용해, 타일 길이에 따라 보존 중요도와 추정 읽기 시간이 어떻게 달라지는지 살핀다. 시간당 중요도의 최적값은 Global DP로 구한다.
-
-\subsection{실험 설정과 평가 지표}\label{sec:exp-model-input}\label{sec:exp-model-methods}
-
-각 장치에서 Qwen2.5-0.5B-Instruct\footnote{\url{https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct}}에 세 개의 텍스트 입력을 넣어 수집한 504개 중요도 벡터(trace)를 사용하였다. 행렬 크기는 $896\times128$, $896\times896$, $896\times4864$, $4864\times896$이고, 행 예산은 요청 비율 $f=0.1,0.2,\ldots,0.9$에 대해 $R=\lfloor fN\rfloor$이다.
-
-한 행의 크기를 $w=2D/1024$ KiB라 하면 길이 $\ell$행인 구간의 읽기 시간은 앞 절의 적합식에 $x=w\ell$을 대입해 구할 수 있다. Tiles는 행 단위 전환점을 올림한 $B=\lceil x_0/w\rceil$를 기준으로 여러 타일 길이를 시험하고, Global DP, Top-$R$, Chunk Greedy와 비교하였다. Chunk Greedy는 부록의 후보 설정으로 실행하고 실제로 고른 행을 평가하였다.
-
-보존 중요도는 전체 행의 중요도에서 선택한 행이 차지하는 비율 $100I(M)/\sum_i v_i$이다. 시간당 중요도는 같은 trace와 요청 예산에서 구한 Global DP의 최적값을 100으로 둔 $100q(M)/q^\star$로 보고한다. 각 지표를 trace마다 계산한 뒤 중앙값을 구하였다.
-
-\subsection{최적 곡선과의 비교}\label{sec:exp-model-results}
-
-그림~\ref{fig:model-importance}에서 전환점 이상의 Tiles는 두 장치 모두 Chunk Greedy와 함께 Global DP 곡선에 가까웠다. 타일 길이를 전환점 아래로 줄이자 보존 중요도와 추정 읽기 시간이 함께 늘어 Top-$R$에 가까워졌다.
-
-\begin{figure}[!htbp]
+\begin{table}[htbp]
     \centering
-    \begin{minipage}[t]{0.495\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{figures/02/01_importance_latency_896x896.png}\\[0.2em]
-        {\footnotesize (a) 노트북 ($s=\ell_0\approx118.86$행)}
-    \end{minipage}\hfill
-    \begin{minipage}[t]{0.495\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{figures/02/01_importance_latency_896x896_jetson.png}\\[0.2em]
-        {\footnotesize (b) Jetson Orin Nano ($s=\ell_0\approx363.43$행)}
-    \end{minipage}
-    \caption{$896\times896$ 행렬에서의 보존 중요도와 two-line 추정 읽기 시간. 점선은 Global DP, 색은 요청 비율, $s$는 행 단위 전환점이다. Paper greedy는 Chunk Greedy이며, 가로축은 패널별 범위가 다른 로그 척도이다.}
+    \caption{읽기 시간의 평균 절대 백분율 오차(MAPE)와 $896\times896$ 행렬의 기준 타일 길이}
+    \label{tab:latency-main}
+    \setlength{\tabcolsep}{6pt}
+    \begin{tabular}{@{}lrrrrr@{}}
+        \toprule
+        장치 & 직선 하나 & Two-line & 전환점 $x_0$ (KiB) & $\ell_0$ (행) & $B$ (행)\\
+        \midrule
+        노트북 & 10.5\% & 3.4\% & 208 & 118.86 & 119\\
+        Jetson Orin Nano & 5.3\% & 5.3\% & 636 & 363.43 & 364\\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+$896\times896$ 행렬에서 가중치 하나가 2바이트이면 한 행은 $w=2\times896/1024=1.75$ KiB이다. 표~\ref{tab:latency-main}의 전환점 $x_0$를 행 수로 환산한 $\ell_0=x_0/w$부터 모델의 행당 읽기 시간이 최소가 된다. 이를 올림한 기준 길이 $B=\lceil\ell_0\rceil$는 노트북 119행, Jetson 364행이다.
+
+\Needspace{5\baselineskip}
+\section{타일 길이에 따른 보존 중요도와 추정 읽기 시간}\label{sec:exp-model}
+
+장치별 기준 길이를 중심으로 타일 길이를 바꾸어 가며 보존 중요도와 추정 읽기 시간을 비교하였다. 각 예산에서 시간당 중요도의 최적값은 Global DP로 구하였다.
+
+Qwen2.5-0.5B-Instruct에 세 텍스트를 입력하여 얻은 중요도 벡터(trace) 중 $896\times896$ 행렬에 해당하는 144개를 사용하였다. 요청 비율 $f$는 10\%부터 90\%까지 10\%p 간격으로 두었고, 각 비율에서 $R=\lfloor fN\rfloor$행을 요청하였다.
+
+그림~\ref{fig:model-importance}, \ref{fig:model-jetson}의 가로축은 추정 읽기 시간 $L(M)$, 세로축은 보존 중요도 $I(M)/\sum_i v_i$이다. 각 패널의 곡선은 행 예산에 따른 두 지표의 변화를 나타낸다. 한 점이 다른 점보다 왼쪽 위에 있으면 더 짧은 시간에 더 많은 중요도를 보존한다.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{figures/02/01_importance_latency_896x896.png}
+    \caption{노트북의 보존 중요도와 추정 읽기 시간. 색은 요청 비율, 옅은 점은 개별 trace, 실선은 예산마다 144개 trace에서 두 축의 중앙값을 따로 구해 이은 곡선이다. 점선은 Global DP, Paper greedy는 Chunk Greedy, $s$는 행 단위 전환점 $\ell_0$이다. 가로축은 패널별 범위가 다른 로그 척도이다.}
     \label{fig:model-importance}
 \end{figure}
 
-50\% 예산에서 기준 길이의 Tiles와 Chunk Greedy는 두 장치와 네 가지 행렬 크기에 걸쳐 최적 시간당 중요도의 94.5--100.0\%에 도달했다. Top-$R$은 짧고 흩어진 읽기 요청 때문에 1.3--26.6\%에 머물렀다(표~\ref{tab:model-50}, 부록 표~\ref{tab:model-shapes}).
+그림~\ref{fig:model-importance}에서 기준 길이 119행에 해당하는 Tiles (1s)의 곡선은 Global DP의 점선을 가깝게 따랐다. 타일 길이를 줄일수록 곡선은 대체로 오른쪽 위로 이동하였다.
 
-\begin{table}[!htbp]
+예를 들어 노트북의 50\% 예산에서 타일 길이를 119행에서 30행으로 줄이자 보존 중요도는 56.32\%에서 60.61\%로 높아졌고, 추정 읽기 시간은 0.147 ms에서 0.196 ms로 늘어났다. 타일 길이가 1행인 경우에는 \ref*{sec:tiles}절에서 보인 대로 Top-$R$과 일치하였다.
+
+\begin{figure}[htbp]
     \centering
-    \caption{$896\times896$, 50\% 예산에서의 보존 중요도, 추정 읽기 시간, 시간당 중요도 (trace 간 중앙값)}
+    \includegraphics[width=\linewidth]{figures/02/01_importance_latency_896x896_jetson.png}
+    \caption{Jetson의 보존 중요도와 추정 읽기 시간. 기준 길이는 $B=364$행이다.}
+    \label{fig:model-jetson}
+\end{figure}
+
+Jetson에서도 타일 길이를 줄일수록 보존 중요도와 추정 읽기 시간이 함께 증가하는 경향이 나타났다(그림~\ref{fig:model-jetson}). Jetson의 기준 길이는 364행으로, 40\% 이하의 예산에서는 요청 행 수가 타일 하나보다 작아 Tiles가 단일 연속 구간을 선택하였다. 이때 각 예산에서 $q(M)/q^\star$의 중앙값은 100\%였다(부록 표~\ref{tab:bound-compare}).
+
+50\% 예산에서는 두 장치 모두 완전 타일을 선택한 뒤 잔여 구간이 생겼다. 이때 네 방법은 모두 정확히 448행을 선택하였다. 표~\ref{tab:model-50}은 각 trace에서 구한 시간당 중요도 $q(M)$를 같은 행 수에서의 최적값 $q^\star$와 비교한 결과이다.
+
+다른 예산에서 Chunk Greedy가 요청한 행 수를 채우지 못한 경우의 비교 기준은 부록~\ref{sec:appendix-selection}절에 제시하였다.
+
+\begin{table}[htbp]
+    \centering
+    \caption{$896\times896$ 행렬의 50\% 예산에서 각 지표를 trace별로 계산한 뒤 구한 중앙값}
     \label{tab:model-50}
-    \setlength{\tabcolsep}{6.5pt}
+    \setlength{\tabcolsep}{7pt}
     \begin{tabular}{@{}llrrr@{}}
         \toprule
-        장치 & 방법 & 보존 중요도 (\%) & 추정 읽기 시간 (ms) & 시간당 중요도 (\%) \\
+        장치 & 방법 & $I(M)/\sum_i v_i$ (\%) & $L(M)$ (ms) & $q(M)/q^\star$ (\%)\\
         \midrule
         노트북 & Global DP & 58.44 & 0.1441 & 100.00 \\
-               & Chunk Greedy & 58.97 & 0.1483 & 96.82 \\
-               & Tiles ($B=119$) & 56.32 & 0.1470 & 95.87 \\
-               & Top-$R$ & 72.48 & 2.6400 & 7.22 \\
+        & Chunk Greedy & 58.97 & 0.1483 & 96.82 \\
+        & Tiles ($B=119$) & 56.32 & 0.1470 & 95.87 \\
+        & Top-$R$ & 72.48 & 2.6400 & 7.22 \\
         \addlinespace[5pt]
         Jetson & Global DP & 54.74 & 0.2544 & 100.00 \\
-               & Chunk Greedy & 57.48 & 0.2760 & 94.84 \\
-               & Tiles ($B=364$) & 55.66 & 0.2760 & 94.54 \\
-               & Top-$R$ & 72.40 & 6.0661 & 5.85 \\
+        & Chunk Greedy & 57.48 & 0.2760 & 94.84 \\
+        & Tiles ($B=364$) & 55.66 & 0.2760 & 94.54 \\
+        & Top-$R$ & 72.40 & 6.0661 & 5.85 \\
         \bottomrule
     \end{tabular}
 \end{table}
 
-$896\times896$ 행렬의 50\% 예산에서 Tiles의 \ref{sec:guarantee}절 하한을 trace마다 계산한 중앙값은 노트북 77.6\%, Jetson 71.8\%였으며, 같은 지연 모델에서 Global DP와 비교한 시간당 중요도는 각각 95.9\%, 94.5\%였다. 하한의 시간 항 $\alpha R/L(M)$은 각각 98.1\%, 92.2\%로, 기준 길이의 Tiles가 최소 추정 읽기 시간에 가까웠음을 보여 준다.
+\FloatBarrier
+노트북에서 Top-$R$의 보존 중요도는 72.48\%로 가장 높았으나 읽기 시간이 길어 시간당 중요도는 최적값의 7.22\%에 그쳤다. 기준 길이의 Tiles는 보존 중요도가 56.32\%였고 시간당 중요도는 최적값의 95.87\%였다. 네 가지 행렬 크기와 두 장치에 걸쳐 50\% 예산에서 이 비율은 94.5--100.0\%였다(부록 표~\ref{tab:model-shapes}).
 
-% 작성 근거: 기존 노트북의 코드와 저장된 결과를 읽어 작성하였으며 실험은 재실행하지 않았다.
-% 노트북 자료: ../../results/02/ (02_01..02_06), Jetson 자료: ../../jetson/02/ (02_01..02_05 및 CSV)
+$896\times896$ 행렬에서 448행을 기준 길이로 나누면 노트북은 91행, Jetson은 84행이 남는다. 잔여 구간이 완전 타일과 떨어져 있는 경우까지 반영하여 \ref*{sec:guarantee}절의 일반 하한을 계산한 결과, 중앙값은 각각 77.6\%, 71.8\%였다. 같은 조건에서 Global DP로 구한 최적값 대비 Tiles의 시간당 중요도는 각각 95.87\%, 94.54\%로 이 하한을 웃돌았다(부록 표~\ref{tab:bound-check}).
 
-\section{실제 선택 시간과 SSD 읽기 시간 비교}\label{sec:exp-real}
+\Needspace{5\baselineskip}
+\section{행 선택에 드는 시간과 실제 SSD 읽기 시간}\label{sec:exp-real}
 
-\ref{sec:exp-model}절에서는 적합한 모델로 읽기 시간을 추정하였다. 여기서는 실측 지연 자료에 맞추어 각 방법이 읽을 행을 다시 고른 뒤, SSD에서 읽는 시간과 행을 고르는 시간을 잰다.
+표~\ref{tab:model-50}에서 기준 길이의 Tiles와 Chunk Greedy의 추정 읽기 시간은 두 장치에서 모두 비슷하였다. 두 방법의 행 선택 비용까지 비교하기 위해 중요도 벡터가 준비된 시점부터 SSD에서 읽은 데이터를 반환할 때까지의 전체 시간을 측정하였다.
 
-\subsection{실험 설정과 측정 시간}\label{sec:exp-real-setup}\label{sec:exp-real-times}\label{sec:exp-real-methods}
+앞 절의 144개 trace 중 32개를 뽑아 요청 비율을 30\%부터 100\%까지 10\%p씩 늘렸다. 두 방법 모두 \ref{sec:exp-latency}절에서 측정한 요청 크기별 읽기 시간의 중앙값으로 지연 함수를 구성하여 행을 다시 선택하였다. 이에 따라 같은 예산에서도 앞 절과 다른 행이 선택될 수 있다.
 
-\ref{sec:exp-model}절에서 사용한 네 가지 행렬 크기는 그대로 두고, 행을 고르는 조건은 다음과 같이 바꾸었다. 따라서 같은 행렬과 예산에서도 두 절의 보존 중요도는 달라질 수 있다.
+KiB당 시간이 가장 짧은 요청 크기 $x_\ast$는 노트북 240 KiB, Jetson 648 KiB였다. 이에 맞춘 기준 길이 $B=\lceil x_\ast/w\rceil$는 각각 138행과 371행이다. Chunk Greedy는 후보 간격을 장치와 행렬 크기에 맞추고 GPU에서 정렬하였다(부록~\ref{sec:appendix-real}절).
 
-\begin{itemize}
-\item \textbf{입력과 예산.} 반복 측정을 위해 행렬 크기마다 기존 trace 중 32개씩 골랐다(장치당 128개). 모든 행을 읽는 경우까지 포함해 요청 비율을 $0.3$부터 $1.0$까지 0.1 간격으로 바꾸었다.
-\item \textbf{지연 함수와 타일 길이.} Two-line 적합식 대신 요청 크기별 읽기 시간 실측값의 중앙값을 사용하였다. Tiles의 기준 길이는 실측 KiB당 읽기 시간이 가장 짧은 요청 크기 $x_\ast$(노트북 240 KiB, Jetson 648 KiB)를 행으로 환산한 $B=\lceil x_\ast/w\rceil$로 정하였다.
-\item \textbf{비교 기준.} 실측 비교의 기준은 Chunk Greedy의 GPU 정렬 구현이다. 후보 간격은 장치와 행렬 크기마다 사전 측정에서 1.6 ms 이내로 실행되는 값 중 가장 촘촘한 간격을 골랐다. 세부 후보 설정과 CPU 정렬 결과는 부록에 정리하였다.
-\end{itemize}
-
-선택 시간은 mask를 구성하는 데 걸린 시간, 읽기 시간은 해당 행을 SSD에서 읽는 데 걸린 시간, 전체 시간은 선택 시작부터 데이터를 반환할 때까지의 시간이다. 읽기는 최대 6개 스레드와 O\_DIRECT를 사용하였다. 조건마다 3회 예열 후 30회 측정하고, 반복 간 중앙값을 다시 trace 간 중앙값으로 요약하였다.
-
-\subsection{읽기 시간, 선택 시간, 전체 시간}\label{sec:exp-real-results}
-
-$896\times896$ 행렬의 50\% 예산에서 기준 길이의 Tiles는 Chunk Greedy보다 읽기에 0.03--0.10 ms가 더 들었지만, 선택 시간은 약 1 ms에서 0.01--0.04 ms로 줄었다(표~\ref{tab:real-50}). 이 조건에서 Tiles의 보존 중요도는 3.6--4.2\%p 낮았다.
-
-\begin{table}[H]
+\begin{figure}[htbp]
     \centering
-    \caption{$896\times896$, 50\% 예산에서의 보존 중요도와 실행 시간 (32개 trace의 중앙값)}
-    \label{tab:real-50}
-    \setlength{\tabcolsep}{8pt}
-    \begin{tabular}{llrrrr}
-        \toprule
-        & & & \multicolumn{3}{c}{실행 시간 (ms)} \\
-        \cmidrule(lr){4-6}
-        장치 & 방법 & 보존 중요도 (\%) & 선택 & 읽기 & 전체 \\
-        \midrule
-        노트북 & Chunk Greedy & 61.36 & 1.04 & 0.38 & 1.49 \\
-               & Tiles ($B=138$) & 57.74 & 0.01 & 0.41 & 0.45 \\
-               & Top-$R$ & 74.02 & 0.03 & 1.99 & 2.05 \\
-        \addlinespace[5pt]
-        Jetson & Chunk Greedy & 60.19 & 0.92 & 0.52 & 1.58 \\
-               & Tiles ($B=371$) & 56.01 & 0.04 & 0.62 & 0.76 \\
-               & Top-$R$ & 74.01 & 0.08 & 3.55 & 3.75 \\
-        \bottomrule
-    \end{tabular}
-\end{table}
-
-\begin{figure}[H]
-    \centering
-    \begin{minipage}[t]{0.485\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{figures/03/01_wall_latency_896x896.png}\\[0.15em]
-        {\footnotesize (a) 노트북 ($s\approx137.14$행)}
-    \end{minipage}\hfill
-    \begin{minipage}[t]{0.485\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{figures/03/01_wall_latency_896x896_jetson.png}\\[0.15em]
-        {\footnotesize (b) Jetson Orin Nano ($s\approx370.29$행)}
-    \end{minipage}
-    \caption{$896\times896$ 행렬에서의 보존 중요도와 전체 시간. 점선은 Chunk Greedy, $s$는 $x_\ast/w$이다. 가로축은 패널별 범위가 다른 로그 척도이다.}
+    \includegraphics[width=\linewidth]{figures/03/01_wall_latency_896x896.png}
+    \caption{노트북의 보존 중요도와 전체 시간. 실선은 예산별로 32개 trace에서 두 축의 중앙값을 구해 이었다. 점선은 Chunk Greedy(GPU 정렬)이고 $s=x_\ast/w$이다. 가로축은 로그 척도이며 패널별 범위가 다르다. 100\%에서는 모든 행을 읽으므로 행 선택을 생략하였다.}
     \label{fig:real-wall}
 \end{figure}
 
-그림~\ref{fig:real-wall}에서 기준 길이 이상의 타일은 읽기 시간 차이가 작고 선택 시간이 짧아 Chunk Greedy보다 전체 시간이 짧았다. 타일을 더 짧게 하면 읽기 시간이 늘어 이 이점이 줄었다(부록 그림~\ref{fig:real-io}).
+그림~\ref{fig:real-wall}에서 가로축은 행 선택을 포함한 전체 시간이다. 노트북에서 기준 길이의 Tiles가 60\%를 요청한 점(0.47 ms, 67.45\%)은 Chunk Greedy가 50\%를 요청한 점(1.49 ms, 61.36\%)보다 왼쪽 위에 있다. Tiles는 537행을 읽고도 448행을 읽은 Chunk Greedy보다 빨랐고 더 많은 중요도를 보존하였다.
 
-네 가지 행렬 크기에 걸쳐 두 방법의 읽기 시간 차이의 중앙값은 0.11 ms 이내였고, Tiles의 선택 시간은 0.17--1.93 ms, 전체 시간은 0.17--1.86 ms 짧았다(부록 표~\ref{tab:real-diff}).
-
-% 작성 근거: 기존 노트북, 환경 기록, 저장된 CSV와 그림을 읽어 작성하였다. 측정 실험은 재실행하지 않았다.
-% 노트북 자료: ../../results/03/ (03_01..03_05, environment.json, cases.csv, timings.csv)
-% Jetson 자료: ../../jetson/03/ (03_01..03_04, environment.json, cases.csv, timings.csv, stalls.csv)
-
-\section{실제 VLM에서의 정확도와 프레임당 시간}\label{sec:exp-vlm}
-
-VLM의 언어 모델에서는 프레임마다 여러 선형 projection에서 행 선택과 읽기가 반복된다. 행렬 하나에서 확인한 선택 시간 절감이 프레임당 로딩 시간에도 나타나는지, 같은 예산에서 영상 질문 정확도는 얼마나 달라지는지 살핀다.
-
-\subsection{실험 설정과 측정 방법}\label{sec:exp-vlm-setup}
-
-LLaVA-OneVision-Qwen2-0.5B\footnote{\url{https://huggingface.co/llava-hf/llava-onevision-qwen2-0.5b-ov-hf}}의 언어 모델에 있는 168개 선형 projection을 대상으로 하였다. TempCompass\footnote{\url{https://huggingface.co/datasets/lmms-lab/TempCompass}}에서 뽑은 100개 영상의 객관식 질문 391개를 평가에, 별도의 25개 영상을 보정에 사용하였다. 영상마다 균등한 간격으로 32개 프레임을 뽑았다. 행 선택은 영상 프레임에 적용하고 텍스트는 전체 가중치로 처리하였다.
-
-\begin{itemize}
-\item \textbf{행 재배열과 예산.} Chunk Greedy와 Tiles는 보정 자료에서 자주 활성화된 행을 인접하게 저장한 가중치를 사용하고, Top-$R$은 원래 순서를 사용하였다. TEAL \cite{liu2025}로 전체 요청 비율 30\%, 50\%, 70\%의 예산을 projection별로 배분하였다. 모든 행을 읽는 기준을 Dense라 하였다.
-\item \textbf{정확도.} 선택되지 않은 입력 채널을 0으로 만들어 391문항의 정답률을 측정하였다. 정확도와 문항별 정답 차이의 95\% 신뢰구간은 BCa bootstrap으로 구하였다(10,000회 재표집).
-\item \textbf{프레임당 로딩 시간.} 별도로 평가 영상 하나에서 처음 2개 프레임을 예열에 썼다. 나머지 30개 프레임에서 \ref{sec:exp-real-methods}절의 Tiles와 Chunk Greedy 설정을 적용하고, 168개 projection의 선택 시간과 SSD 읽기 시간을 합한 뒤 프레임 간 중앙값을 구하였다. 중요도 계산과 모델 연산 시간은 제외하였다.
-\end{itemize}
-
-\Needspace{13\baselineskip}
-\subsection{정확도와 프레임당 시간}\label{sec:exp-vlm-results}
-
-같은 예산에서 행 선택 방법 간 정확도 차이의 95\% 신뢰구간은 모두 0을 포함했다. Tiles와 Chunk Greedy의 프레임당 SSD 읽기 시간은 비슷했으며, 선택 시간은 Chunk Greedy의 71--107 ms에서 Tiles의 2--7 ms로 줄었다(그림~\ref{fig:vlm-results}, 표~\ref{tab:vlm-summary}).
-
-\begin{figure}[!htbp]
+\begin{figure}[htbp]
     \centering
-    \begin{minipage}[t]{0.495\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{figures/05/01_accuracy_latency.png}\\[0.2em]
-        {\footnotesize (a) 노트북}
-    \end{minipage}\hfill
-    \begin{minipage}[t]{0.495\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{figures/05/01_accuracy_latency_jetson.png}\\[0.2em]
-        {\footnotesize (b) Jetson Orin Nano}
-    \end{minipage}
-    \caption{영상 질문 정확도와 프레임당 SSD 읽기 시간(왼쪽), 로딩 시간(오른쪽). 검은 마름모는 Dense, 막대는 95\% 신뢰구간, Paper greedy는 Chunk Greedy이다. 가로축은 로그 척도이다.}
-    \label{fig:vlm-results}
+    \includegraphics[width=\linewidth]{figures/03/01_wall_latency_896x896_jetson.png}
+    \caption{Jetson의 보존 중요도와 전체 시간. 점선은 Chunk Greedy(GPU 정렬)이다. Tiles (1s)의 기준 길이는 $B=371$행이다.}
+    \label{fig:real-jetson}
 \end{figure}
 
-Tiles의 프레임당 로딩 시간은 두 장치의 세 예산 모두에서 Dense보다 짧았다. Chunk Greedy는 노트북의 50\%와 70\%, Jetson의 70\% 예산에서 선택 시간까지 더하면 Dense보다 오래 걸렸다.
+두 방법 모두 448행을 선택한 경우에는 기준 길이의 Tiles가 보존한 중요도가 Chunk Greedy보다 노트북에서 3.62\%p, Jetson에서 4.18\%p 낮았다(표~\ref{tab:real-50}).
 
 \begin{table}[!htbp]
     \centering
-    \caption{두 장치에서의 영상 질문 정확도(391문항, 대괄호는 95\% 신뢰구간)와 프레임당 선택·읽기·로딩 시간(ms, 30개 프레임의 중앙값). Dense의 선택 시간은 전체 행을 표시하는 mask의 생성 시간이다.}
-    \label{tab:vlm-summary}
-    \setlength{\tabcolsep}{2.5pt}
-    \begin{tabular}{@{}lr rrrr@{\hspace{1em}}rrrr@{}}
+    \caption{$896\times896$ 행렬의 50\% 예산에서 보존 중요도와 실행 시간(중앙값). 전체 시간은 읽기 준비를 포함한다.}
+    \label{tab:real-50}
+    \setlength{\tabcolsep}{8pt}
+    \begin{tabular}{@{}llrrrr@{}}
         \toprule
-        & & \multicolumn{4}{c@{\hspace{1em}}}{노트북} & \multicolumn{4}{c@{}}{Jetson Orin Nano} \\
-        \cmidrule(r{1em}){3-6}\cmidrule(l){7-10}
-        방법 & $f$ & 정확도 (\%) & 선택 & 읽기 & 로딩 & 정확도 (\%) & 선택 & 읽기 & 로딩 \\
+        장치 & 방법 & 보존 중요도 (\%) & 선택 (ms) & 읽기 (ms) & 전체 (ms)\\
         \midrule
-        Dense & 1.0 & 52.2 [47.3, 57.0] & 0.9 & 153.0 & 154.0 & 51.9 [47.1, 56.8] & 4.3 & 262.0 & 266.3 \\
-        \addlinespace[2pt]
-        Top-$R$ & 0.3 & 47.6 [42.7, 52.6] & 13.5 & 508.3 & 522.0 & 47.1 [42.2, 51.9] & 40.4 & 861.5 & 902.0 \\
-                     & 0.5 & 49.1 [44.2, 54.0] & 13.6 & 623.3 & 636.9 & 49.4 [44.5, 54.2] & 40.6 & 1041.1 & 1081.6 \\
-                     & 0.7 & 51.4 [46.5, 56.3] & 13.6 & 591.0 & 604.6 & 51.4 [46.5, 56.3] & 40.8 & 1004.6 & 1045.5 \\
-        \addlinespace[2pt]
-        Chunk Greedy & 0.3 & 46.3 [41.4, 51.2] & 70.8 & 74.5 & 145.4 & 46.0 [41.2, 50.9] & 98.6 & 109.7 & 208.5 \\
-                     & 0.5 & 48.1 [43.2, 53.2] & 77.5 & 103.4 & 180.7 & 49.4 [44.5, 54.2] & 102.2 & 156.2 & 258.7 \\
-                     & 0.7 & 50.6 [45.8, 55.5] & 86.6 & 144.4 & 230.2 & 50.6 [45.8, 55.5] & 106.5 & 200.1 & 307.8 \\
-        \addlinespace[2pt]
-        Tiles & 0.3 & 44.8 [39.9, 49.6] & 1.8 & 80.2 & 82.1 & 46.0 [41.2, 50.9] & 6.9 & 109.9 & 116.8 \\
-                     & 0.5 & 48.6 [43.7, 53.5] & 1.8 & 107.9 & 109.8 & 49.1 [44.2, 54.0] & 6.9 & 156.4 & 163.2 \\
-                     & 0.7 & 51.7 [46.8, 56.5] & 1.8 & 126.5 & 128.3 & 51.2 [46.3, 56.0] & 6.8 & 196.6 & 203.4 \\
+        노트북 & Chunk Greedy & 61.36 & 1.04 & 0.38 & 1.49 \\
+        & Tiles ($B=138$) & 57.74 & 0.01 & 0.41 & 0.45 \\
+        & Tiles ($B=5$) & 67.95 & 0.02 & 0.69 & 0.73 \\
+        & Top-$R$ & 74.02 & 0.03 & 1.99 & 2.05 \\
+        \addlinespace[5pt]
+        Jetson & Chunk Greedy & 60.19 & 0.92 & 0.52 & 1.58 \\
+        & Tiles ($B=371$) & 56.01 & 0.04 & 0.62 & 0.76 \\
+        & Tiles ($B=12$) & 64.47 & 0.04 & 0.68 & 0.84 \\
+        & Top-$R$ & 74.01 & 0.08 & 3.55 & 3.75 \\
         \bottomrule
     \end{tabular}
 \end{table}
 
-% 작성 근거: ../../results/05/ (05_01..05_03, answers.csv, budgets.csv, frame_times.csv) 및 ../../jetson/05/ (05_01..05_04, answers.csv, budgets.csv, frame_times.csv)
+\FloatBarrier
+두 장치에서 기준 길이의 Tiles는 Chunk Greedy보다 SSD 읽기에 0.03--0.10 ms가 더 걸렸다. 그러나 행 선택 시간이 약 1 ms에서 0.04 ms 이하로 줄어 전체 시간은 더 짧았다.
 
-\endgroup
+같은 448행을 선택하더라도 타일 길이를 줄이면 Tiles가 Chunk Greedy보다 짧은 시간에 더 많은 중요도를 보존하는 경우가 나타났다(그림~\ref{fig:real-wall}, \ref{fig:real-jetson}의 Tiles ($s/2^5$)). 노트북에서 타일 길이가 5행일 때 전체 시간은 0.73 ms, 보존 중요도는 67.95\%였다. Jetson에서 타일 길이가 12행일 때는 각각 0.84 ms, 64.47\%였다. 타일 길이를 1행까지 줄이면 짧은 구간이 늘어나 두 장치 모두 Chunk Greedy보다 전체 시간이 길어졌다(부록 표~\ref{tab:real-widths}, 그림~\ref{fig:real-selection}, \ref{fig:real-io}).
+
+이 행렬에서는 행 선택에서 절약한 시간을 이용해 행 예산을 늘리거나 타일 길이를 줄여 보존 중요도를 높일 수 있었다. 네 가지 행렬 크기에 걸쳐 같은 trace와 예산에서 두 방법의 전체 시간 차이를 구한 결과, 기준 길이의 Tiles가 Chunk Greedy보다 중앙값 기준으로 0.17--1.86 ms 빨랐다(부록 표~\ref{tab:real-diff}).
+
+\Needspace{5\baselineskip}
+\section{영상 질문 정확도와 프레임당 로딩 시간}\label{sec:exp-vlm}
+
+단일 행렬에서 Tiles와 Chunk Greedy의 전체 시간 차이는 주로 행 선택에서 발생하였다. VLM에서는 한 프레임을 처리하는 동안 이 차이가 여러 행렬에 걸쳐 누적된다. 이에 따라 프레임당 SSD 읽기 시간과 선택을 포함한 로딩 시간을 구분하고, 각 예산에서 영상 질문의 정답률과 함께 비교하였다.
+
+LLaVA-OneVision-Qwen2-0.5B의 언어 모델에서 프레임마다 168개 선형 projection의 행을 골랐다. Tiles에는 앞 절과 같이 각 행렬의 행 크기 $w$에 따른 기준 길이 $B=\lceil x_\ast/w\rceil$를 썼다. 각 block의 가중치 예산을 30\%, 50\%, 70\%로 두어 TEAL \cite{liu2025}로 배분했다. 행 선택은 영상 프레임에만 적용하고 텍스트는 전체 가중치로 처리했다.
+
+정답률은 TempCompass 영상 100개의 391문항에서, 시간은 별도로 영상 한 편의 30개 프레임에서 측정했다. 프레임당 로딩 시간은 각 행렬의 선택 시간과 SSD 읽기 시간을 더한 값이다. 중요도 계산과 모델 연산은 제외했다(부록~\ref{sec:appendix-vlm}절).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{figures/05/01_accuracy_latency.png}
+    \caption{노트북의 영상 질문 정답률과 프레임당 읽기 시간(왼쪽), 로딩 시간(오른쪽). Paper greedy는 Chunk Greedy, 검은 마름모는 Dense, 회색 막대는 95\% 신뢰구간의 평균 폭이다. 가로축은 로그 척도이다.}
+    \label{fig:vlm-results}
+\end{figure}
+
+노트북의 50\% 예산에서 Chunk Greedy의 SSD 읽기 시간은 103.4 ms로 Tiles의 107.9 ms보다 짧았다(그림~\ref{fig:vlm-results} 왼쪽). 그러나 168개 행렬에서 누적된 선택 시간은 각각 77.5 ms와 1.8 ms였다. 그 결과 프레임당 로딩 시간은 Chunk Greedy가 180.7 ms로 Dense의 154.0 ms를 넘었고, Tiles는 109.8 ms에 그쳤다(그림~\ref{fig:vlm-results} 오른쪽).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{figures/05/01_accuracy_latency_jetson.png}
+    \caption{Jetson의 영상 질문 정답률과 프레임당 읽기 시간(왼쪽), 로딩 시간(오른쪽). 기호와 축은 그림~\ref{fig:vlm-results}에서와 같다.}
+    \label{fig:vlm-jetson}
+\end{figure}
+
+\FloatBarrier
+Jetson의 50\% 예산에서 Chunk Greedy와 Tiles의 읽기 시간은 각각 156.2 ms와 156.4 ms로 0.2 ms 차이였다. 선택 시간을 포함한 로딩 시간은 각각 258.7 ms와 163.2 ms로, 두 방법의 차이가 95.5 ms로 늘어났다(그림~\ref{fig:vlm-jetson}).
+
+같은 50\% 예산에서 노트북의 정답률은 Chunk Greedy 48.1\%, Tiles 48.6\%였다. 같은 문항끼리 짝지어 구한 차이는 $+0.5$\%p이고 95\% 신뢰구간은 $[-1.8,\,2.8]$\%p이다. Jetson에서는 두 방법의 정답률이 각각 49.4\%, 49.1\%로 순서가 바뀌었다. 두 장치의 세 예산 모두에서 정답률 차이의 95\% 신뢰구간은 0을 포함했다. 이 결과만으로 어느 한 방법이 더 정확하다거나 두 방법의 정확도가 동등하다고 단정할 수는 없다(부록 표~\ref{tab:vlm-summary}).
+
+두 장치의 세 예산에서 프레임당 선택 시간은 Chunk Greedy가 71--107 ms, Tiles가 2--7 ms였다. Chunk Greedy의 로딩 시간은 노트북의 50\%와 70\% 예산, Jetson의 70\% 예산에서 Dense보다 길었다(부록 표~\ref{tab:vlm-full}). 측정한 영상에서 Tiles의 프레임당 로딩 시간은 여섯 조건 모두 Chunk Greedy와 Dense보다 짧았다. 따라서 한 행렬에서 확인한 선택 시간 절감은 프레임 단위에서도 이어졌다. 이 비교는 프레임당 로딩 시간에 한정되며, 영상 전체의 추론 시간은 모델 연산을 포함하여 별도로 측정해야 한다.

@@ -78,6 +78,7 @@
   {}
 
 % Table of contents: the same numbering as the headings
+\contentsmargin{2em}
 \newcommand{\LastNumber}[1]{\expandafter\TakeLastNumber#1\relax}
 \def\TakeLastNumber#1.#2\relax{#2} % 2.3 -> 3
 
@@ -136,6 +137,17 @@
 \setlength{\@fptop}{0pt}
 \setlength{\@fpsep}{16pt plus 2pt}
 \makeatother
+
+% Use the same device order in the SSD plots and in the appendix.
+\newcommand{\deviceplots}[1]{%
+  \begin{minipage}[t]{.49\linewidth}
+    \centering\includegraphics[width=\linewidth]{figures/#1.png}\\[-2pt]
+    {\footnotesize (a) 노트북}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{.49\linewidth}
+    \centering\includegraphics[width=\linewidth]{figures/#1_jetson.png}\\[-2pt]
+    {\footnotesize (b) Jetson Orin Nano}
+  \end{minipage}}
 
 % Abstract page layout
 \newcommand{\KoreanAbstractHeader}{%
