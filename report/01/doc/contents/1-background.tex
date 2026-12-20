@@ -13,43 +13,41 @@ Jeong 등 \cite{jeong2013}의 연구 결과에 따르면, 플래시 메모리는
     \label{fig:ssd-architecture}
 \end{figure}
 
-해당 연구진은 IOMeter를 이용해 HDD와 SSD가 처리하는 request size에 따라 throughput이 어떻게 변화하는지를 측정하였다. SSD의 읽기와 순차 쓰기 작업 모두에서, request size가 증가할수록 throughput(단위 시간당 처리 용량)이 증가하다가, 특정 request size를 넘어가면 throughput이 증가를 멈추는 현상이 발견되었다. 이것은 request size가 커짐에 따라 SSD가 자신의 다중 채널을 병렬적으로 사용하며 채널 활용도를 최대화한 상태에 도달했기 때문이다.
+해당 연구진은 IOMeter를 이용해 HDD와 SSD가 처리하는 요청 크기(request size)에 따라 처리량(throughput, 단위 시간당 처리 용량)이 어떻게 변화하는지를 측정하였다. SSD의 읽기와 순차 쓰기 작업 모두에서, 요청 크기가 증가할수록 처리량이 증가하다가 특정 크기를 넘어가면 증가를 멈추는 현상이 발견되었다. 이는 요청 크기가 커짐에 따라 SSD가 다중 채널을 병렬적으로 사용하여 채널 활용도를 최대화한 상태에 도달하기 때문이다.
 
-해당 연구진은 SSD의 쓰기와 읽기 작업에서 이러한 throughput saturation 현상이 어떻게 달라지는지를 분석했다. SSD의 쓰기 작업에서는 순차 접근이 랜덤 접근보다 throughput이 높게 나타나는 모습을 보였다. 그런데 SSD 읽기 작업에서는 순차 접근과 랜덤 접근이 비슷한 request size에서 throughput이 포화되었고, 포화 상태의 throughput 수준도 유사하였다.
+또한 연구진은 SSD의 쓰기와 읽기 작업에서 이러한 처리량 포화(throughput saturation) 현상이 어떻게 달라지는지를 분석하였다. 쓰기 작업에서는 순차 접근이 랜덤 접근보다 높은 처리량을 보였다. 반면 읽기 작업에서는 순차 접근과 랜덤 접근이 비슷한 요청 크기에서 포화되었고, 포화 상태의 처리량 수준도 유사하였다.
 
 \section{Neuron Chunking}\label{sec:neuron-chunking}
 
-LLM과 같은 모델을 휴대용 하드웨어에서 실행하는 데 있어서의 난점은, 장치의 DRAM 용량이 모델 전체를 담기에 충분하지 않은 경우가 많다는 것이다. 가중치는 플래시에 저장해두고, 중요할 것으로 예상되는 행들을 선별해 DRAM으로 가져오는 Activation Sparsification 방법론에 대한 연구가 진행되어 왔다 \cite{alizadeh2024}.
+LLM이나 VLM과 같은 모델을 휴대용 기기에서 실행할 때의 난점은 DRAM 용량이 모델 전체를 담기에 충분하지 않은 경우가 많다는 것이다. 이에 가중치를 플래시에 저장해 두고, 입력마다 중요할 것으로 예상되는 행만 선별해 DRAM으로 가져오는 activation sparsification 방법이 연구되어 왔다 \cite{alizadeh2024}.
 
-Yang 등 \cite{yang2025}은 I/O latency가 request size의 절대적인 양에 비례해서 증가할 것이라는 기존 방법론의 전제 조건에 의문을 제기하였다. 같은 양의 가중치를 읽어도, 선택한 행들이 넓은 범위에 듬성하게 분포해 있다면, throughput이 낮아질 수 있다. VLM과 같이 channel의 중요도가 균일하게 분포한 모델 가중치의 경우에서는 그러한 효과가 더 두드러질 수 있다고 저자들은 주장한다.
-
-이에 연구진은 모델 가중치의 행들의 물리적 연속성을 반영하여 읽기 지연시간을 예측할 수 있는 chunk-based latency model을 정의하였고, 중요도-지연시간 기반 선택 방법인 Neuron Chunking을 제안하였다.
-
-가중치 행의 수를 $N$, 선택 mask를 $M\in\{0,1\}^N$라고 하자. $M_i=1$이면 $i$번째 행을 읽는다. 토큰 수가 $H$인 입력에서 $i$번째 채널의 중요도와 mask가 보존하는 중요도를 아래와 같이 정의한다.
+선형 projection 하나는 입력 채널 $N$개와 출력 채널 $D$개를 잇는 행렬--벡터 곱셈을 수행한다. 입력 채널 $i$에 대응하는 가중치 벡터 $w_i\in\mathbb R^D$를 플래시의 $i$번째 행에 저장하면, 선택 mask $M\in\{0,1\}^N$에서 $M_i=1$인 행만 읽어 부분합 $\sum_{i=0}^{N-1}M_ix_iw_i$를 계산할 수 있다. 각 행 벡터의 크기가 비슷하다면 행의 기여도는 입력 토큰들의 activation 절댓값에 비례하여 커진다. 토큰 수가 $H$인 입력에서 토큰 $t$의 채널 $i$번째 activation을 $a_{t,i}$라 할 때, 채널 $i$의 중요도 $v_i$와 mask $M$이 보존하는 중요도 $I(M)$은 다음과 같이 정의한다 \cite{yang2025}.
 \[
 v_i=\frac1H\sum_{t=1}^{H}|a_{t,i}|,
 \qquad
-I(M)=\sum_{i=0}^{N-1}v_iM_i
+I(M)=\sum_{i=0}^{N-1}v_iM_i.
 \]
-$a_{t, i}$는 토큰 $t$의 채널 $i$번째 activation이다.
+읽을 행 예산이 $R$일 때 중요도가 가장 큰 $R$개 행을 고르는 \textbf{Top-$R$}은 $\|M\|_1=R$인 mask 가운데 $I(M)$을 최대화하지만, 선택한 행들의 저장 위치는 고려하지 않는다.
 
-mask $M$에서 선택된 행들을 최대 연속 구간으로 분해하고 그 집합을 $\mathcal C(M)$라 하자. 길이가 $l$인 행 구간을 읽는데 걸리는 latency 비용을 $T[l]$로 정의하자. 원 논문의 chunk-based latency 모델은 다음과 같다.
+Yang 등 \cite{yang2025}은 I/O 지연시간이 읽는 데이터의 양에만 비례한다는 기존 방법론의 전제에 의문을 제기하였다. 같은 수의 행을 읽더라도 선택한 행들이 넓은 범위에 듬성하게 흩어져 있으면 요청 크기가 작아져 처리량이 낮아진다. 특히 VLM과 같이 채널 중요도가 비교적 고르게 분포하는 모델에서는 산발적 읽기에 따른 지연이 더 두드러진다. 이에 저자들은 선택된 행들의 물리적 연속성을 반영하는 chunk-based latency model과, 중요도와 읽기 지연시간을 함께 고려하는 Neuron Chunking을 제안하였다.
+
+mask $M$에서 선택된 행들을 최대 연속 구간(chunk)으로 분해하고 그 집합을 $\mathcal C(M)$이라 하자. 길이가 $\ell$인 행 구간 하나를 읽는 데 걸리는 비용을 $T[\ell]$로 정의하면, 원 논문의 chunk-based latency model은 전체 읽기 비용을 구간별 비용의 합으로 근사한다.
 \[
 \widehat L_{\mathrm{table}}(M)
-=\sum_{C\in\mathcal C(M)}T[|C|]
+=\sum_{C\in\mathcal C(M)}T[|C|].
 \]
-연구팀은 각각의 행 구간 길이 $l$에 대해 충분한 수의 같은 크기 chunk를 읽어 처리량이 안정된 조건에서 $T[l]$를 측정하였다. $\widehat L_{\mathrm{table}}$의 정의를 이용하면 $M$에 해당하는 행들을 플래시로부터 읽어오는 데 걸리는 시간을 대략적으로 근사할 수 있다.
+연구팀은 각 구간 길이 $\ell$에 대해 충분한 수의 같은 크기 chunk를 읽어 처리량이 안정된 조건에서 $T[\ell]$을 측정하였다.
 
-연구팀은 행 예산 $R$ 아래에서의 단위 추정 지연시간당 보존 중요도를 최대화하는 mask $M$을 찾고자 하는 문제를 제안하였다.
+연구팀은 행 예산 $R$ 아래에서 단위 추정 지연시간당 보존 중요도를 최대화하는 다음 문제를 제안하였다.
 \[
 \max_{\substack{M\in\{0,1\}^N\\1\le\|M\|_1\le R}}
 \frac{I(M)}{\widehat L_{\mathrm{table}}(M)}.
 \]
-원 논문의 Greedy 알고리즘은 중요도--지연시간 비율이 높은 mask $M$을 구성하기 위해 연속 후보 구간들의 집합 $\mathcal G$를 생성한다. 각 후보 $C\in\mathcal G$에 대해
+이 목적함수의 값이 큰 mask를 구하기 위해, 원 논문은 연속 후보 구간들의 집합 $\mathcal G$를 생성하여 점수가 높은 구간부터 고르는 greedy 알고리즘을 사용한다. 원 논문은 이를 utility-guided chunk selection이라 부르며, 본 논문에서는 이하 \textbf{Chunk Greedy}라 부른다. 각 후보 $C\in\mathcal G$에 대해
 \[
 U(C)=\frac{\sum_{i\in C}v_i}{T[|C|]}
 \]
-를 계산한다. 후보들을 점수가 높은 순서대로 검토하며, 이미 선택한 행과 겹치지 않고 잔여 예산을 넘지 않는 구간을 선택해 mask를 갱신한다.
+를 계산하고, 점수가 높은 순서대로 검토하며 이미 선택한 행과 겹치지 않고 잔여 예산을 넘지 않는 구간을 선택해 mask를 갱신한다.
 
 시작 행이 $j$이고 길이가 $\ell$인 구간 후보를
 \[
