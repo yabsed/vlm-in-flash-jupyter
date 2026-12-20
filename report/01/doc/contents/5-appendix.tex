@@ -366,7 +366,7 @@ $896\times896$ 행렬의 50\% 예산에서 Chunk Greedy의 후보 수는 노트�
     \end{tabular}
 \end{table}
 
-두 장치 모두 \texttt{k\_proj}, \texttt{v\_proj}에서는 $B>N$이므로 Tiles는 길이 $R_p$의 단일 구간을 고른다.
+Chunk Greedy와 Tiles에는 \ref{sec:appendix-real}절의 장치별 실측 지연 함수를 주었고, Chunk Greedy는 표~\ref{tab:real-params}의 후보 간격과 GPU 정렬을 사용하였다. 두 장치 모두 \texttt{k\_proj}, \texttt{v\_proj}에서는 $B>N$이므로 Tiles는 길이 $R_p$의 단일 구간을 고른다.
 
 \subsection*{문항별 채점과 프레임별 시간 집계}
 
