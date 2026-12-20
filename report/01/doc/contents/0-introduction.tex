@@ -28,7 +28,7 @@
 실험은 노트북과 Jetson Orin Nano의 두 장치에서 수행하였으며, 결과는 다음과 같다.
 
 \begin{itemize}
-\item \textbf{지연 모델}: 포화 전환점이 다른 두 SSD(208 KiB, 636 KiB)의 구간 읽기 시간을 two-line 모델이 각각 test MAPE 3.4\%, 5.3\%로 근사하였다.
+\item \textbf{지연 모델}: 두 장치의 SSD 구간 읽기 시간에 적합한 two-line 모델(전환점 208 KiB, 636 KiB)이 평가 자료를 각각 MAPE 3.4\%, 5.3\%로 근사하였다.
 \item \textbf{최적해와의 비교}: 적합된 지연 모델 아래에서 타일 길이를 전환점 이상으로 둔 Tiles는 Chunk Greedy와 함께 Global DP 최적 곡선과 거의 겹쳤고, 타일 길이를 줄일수록 Top-$R$에 수렴하였다.
 \item \textbf{단일 행렬의 시간}: 실제 SSD 읽기 시간은 두 방법이 비슷하였으나, 행렬당 선택 시간이 0.2--2.6 ms에서 0.01--0.08 ms로 줄어 전체 시간이 단축되었다.
 \item \textbf{VLM 적용}: LLaVA-OneVision-Qwen2-0.5B의 168개 projection에서 두 방법의 영상 질문 정확도와 프레임당 읽기 시간은 비슷하였다. 그러나 프레임당 선택 시간이 71--107 ms로 누적된 Chunk Greedy는 예산이 클 때 모든 행을 읽을 때보다 로딩 시간이 길어진 반면, Tiles는 선택 시간이 2--7 ms에 그쳐 모든 조건에서 더 짧은 로딩 시간을 보였다.

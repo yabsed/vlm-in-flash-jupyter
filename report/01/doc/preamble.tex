@@ -23,7 +23,7 @@
 \usepackage[hidelinks]{hyperref}
 
 % A line break in a title is a space in the PDF metadata.
-\pdfstringdefDisableCommands{\def\\{ }}
+\pdfstringdefDisableCommands{\def\\{ }\def\quad{ }}
 
 \hypersetup{
   pdfauthor={\AuthorKo},
@@ -79,8 +79,8 @@
 
 % Table of contents: the same numbering as the headings
 \contentsmargin{2em}
-\newcommand{\LastNumber}[1]{\expandafter\TakeLastNumber#1\relax}
-\def\TakeLastNumber#1.#2\relax{#2} % 2.3 -> 3
+\newcommand{\SectionTOCLabel}[1]{\expandafter\FormatSectionTOC#1\relax}
+\def\FormatSectionTOC#1.#2\relax{\ifstrequal{#1}{A}{A.#2}{제 #2 절}}
 
 \titlecontents{chapter}[0pt]
   {\addvspace{0.8em}\bfseries}
@@ -90,7 +90,7 @@
 
 \titlecontents{section}[1.5em]
   {}
-  {제 \LastNumber{\thecontentslabel} 절\quad}
+  {\SectionTOCLabel{\thecontentslabel}\quad}
   {}
   {\titlerule*[0.6em]{.}\contentspage}
 

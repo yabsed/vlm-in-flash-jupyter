@@ -1,9 +1,14 @@
 \chapter*{부록\quad 실험 설정과 추가 결과}
-\addcontentsline{toc}{chapter}{부록 실험 설정과 추가 결과}
+\addcontentsline{toc}{chapter}{부록\quad 실험 설정과 추가 결과}
 \begingroup
 \setcounter{section}{0}
 \renewcommand{\thesection}{A.\arabic{section}}
 \renewcommand{\theHsection}{appendix.\arabic{section}}
+\titleformat{\section}
+  {\normalfont\fontsize{14pt}{14pt}\bfseries}
+  {\thesection}
+  {10pt}
+  {}
 \setcounter{table}{0}
 \renewcommand{\thetable}{A.\arabic{table}}
 \renewcommand{\theHtable}{appendix.\arabic{table}}
@@ -64,18 +69,18 @@ Jetson의 보드와 SSD는 Neuron Chunking \cite{yang2025}의 기본 평가 구�
     \end{tabular}
 \end{table}
 
-저장된 자료는 \texttt{results/}의 \texttt{02\_06}과 \texttt{03\_05}, \texttt{jetson/}의 \texttt{05\_04}로 요약한다. 상대 장치에서도 같은 계산을 적용했다. \texttt{05\_03}의 별도 비교에는 \texttt{04/answers.csv}도 쓴다.
+저장된 자료는 \texttt{results/}의 \texttt{02\_06}과 \texttt{03\_05}, \texttt{jetson/}의 \texttt{05\_04}로 요약하며, 상대 장치에서도 같은 계산을 적용하였다. \texttt{05\_03}에서는 행 재배열과 TEAL 배분 없이 모든 projection에서 같은 비율을 읽은 예비 실험(\texttt{04/answers.csv})과도 정답률을 대조한다.
 
-Jetson에서 500 ms 이상 지연된 읽기는 제외하고 다시 측정했다. 제외 횟수는 구간 읽기 실험 229회, 단일 행렬 실험 92회, 영상 실험 20회이다.
+Jetson에서 500 ms 이상 지연된 읽기는 제외하고 다시 측정하였다. 제외 횟수는 구간 읽기 실험 229회, 단일 행렬 실험 92회, 영상 실험 20회이다.
 
 \Needspace{5\baselineskip}
 \section{구간당 읽기 시간과 모델 적합}\label{sec:appendix-ssd}
 
-\textbf{구간당 시간.} 128 MiB 파일에서 1--320 KiB는 1 KiB 간격, 324--768 KiB는 4 KiB 간격으로 측정했다. 크기 순서를 섞고 구간 사이에 32 KiB를 비웠다. 구간 수를 늘리며 조건별 3회 예열 후 10회 측정의 중앙값으로 처리량을 구했다.
+\textbf{구간당 시간.} 128 MiB 파일에서 1--320 KiB는 1 KiB 간격, 324--768 KiB는 4 KiB 간격으로 측정하였다. 크기 순서를 섞고 구간 사이에 32 KiB를 비운 채, 파일 크기를 넘지 않는 범위에서 구간 수를 $1,2,4,8,16,28,32,48,64,96,128,192,256,384,512$개로 늘리며 조건별 3회 예열 후 10회 측정의 중앙값으로 처리량을 구하였다.
 
-처리량의 3점 이동평균에서 기울기의 절댓값이 MiB당 최고 처리량의 5\% 미만이 된 첫 지점부터 처리량을 평균했다. 해당 지점이 없으면 마지막 20\%를, 관측점이 3개 미만이면 마지막 값을 썼다. 패딩을 뺀 요청 크기 $x$ KiB의 처리량이 $\beta$ MiB/s일 때 구간당 시간은 $10^6x/(1024\beta)$ µs이다. 이는 여러 구간을 함께 읽어 구한 평균 비용이다.
+처리량의 3점 이동평균에서 기울기의 절댓값이 MiB당 최고 처리량의 5\% 미만이 된 첫 지점부터 처리량을 평균하였다. 해당 지점이 없으면 마지막 20\%를, 관측점이 3개 미만이면 마지막 값을 썼다. 패딩을 뺀 요청 크기 $x$ KiB의 처리량이 $\beta$ MiB/s일 때 구간당 시간은 $10^6x/(1024\beta)$ µs이다. 이는 여러 구간을 함께 읽어 구한 평균 비용이다.
 
-\textbf{모델 적합.} 각 크기에서 앞의 4회와 뒤의 3회 중앙값을 각각 적합과 평가에 썼다. $x>0$에서 two-line 모델은 $a x+b\max(x,x_0)$, $a,b\ge0$으로 쓸 수 있다. 측정 크기마다 $x_0$를 고정하고 비음수 최소제곱법으로 $a,b$를 구한 뒤 적합 자료의 RMSE가 가장 작은 $x_0$를 택했다. 크기마다 같은 가중치를 두므로 320 KiB 이하가 432개 중 320개를 차지한다.
+\textbf{모델 적합.} 각 크기에서 앞의 4회와 뒤의 3회 중앙값을 각각 적합과 평가에 썼다. $x>0$에서 two-line 모델은 $a x+b\max(x,x_0)$, $a,b\ge0$으로 쓸 수 있다. 측정 크기마다 $x_0$를 고정하고 비음수 최소제곱법으로 $a,b$를 구한 뒤 적합 자료의 RMSE가 가장 작은 $x_0$를 택하였다. 크기마다 같은 가중치를 두므로 320 KiB 이하가 432개 중 320개를 차지한다. 적합된 two-line 모델의 $(a,b)$는 노트북에서 $(0.125069,\,0.058754)$ µs/KiB(절편 $bx_0\approx12.22$ µs), Jetson에서 $(0.280310,\,0.044194)$ µs/KiB(절편 $bx_0\approx28.11$ µs)이다.
 
 \begin{table}[htbp]
     \centering
@@ -96,7 +101,7 @@ Jetson에서 500 ms 이상 지연된 읽기는 제외하고 다시 측정했다.
     \end{tabular}
 \end{table}
 
-Hinge는 $a+bx+c\max(x-x_0,0)$, affine은 $a+bx$로 적합했다. Hinge의 평가 오차가 더 작았지만, \ref{sec:exp-model}절에서는 포화 후 읽기 시간이 길이에 비례한다는 \ref*{sec:two-line}절의 가정을 만족하는 two-line 모델로 선택 방법들을 비교했다.
+Hinge는 $a+bx+c\max(x-x_0,0)$, affine은 $a+bx$로 적합하였다. Hinge의 평가 오차가 더 작았지만, \ref{sec:exp-model}절에서는 포화 후 읽기 시간이 길이에 비례한다는 \ref*{sec:two-line}절의 가정을 만족하는 two-line 모델로 선택 방법들을 비교하였다.
 
 \begin{figure}[htbp]
     \centering
@@ -131,18 +136,18 @@ Hinge는 $a+bx+c\max(x-x_0,0)$, affine은 $a+bx$로 적합했다. Hinge의 평�
     \end{tabular}
 \end{table}
 
-$s_{99}$는 적합 자료의 처리량에 3점 이동 중앙값을 적용한 뒤 그 최댓값의 99\%에 처음 도달한 크기이다. \ref{sec:exp-model}절의 Chunk Greedy는 최소 후보 크기와 증가 간격을 8 KiB, 시작 위치 이동 간격 상한도 8 KiB로 두었다. $4864\times896$에서는 앞의 두 값을 12 KiB, 이동 간격 상한을 16 KiB로 두었다. 각각을 $w$로 나누고 소수점 아래를 버리되 최소 1행을 쓴다. 후보 길이는 $\ell\le N$이면서 $\ell<\lfloor(s_{99}+1)/w\rfloor$인 범위로 제한했다.
+$s_{99}$는 적합 자료의 처리량에 3점 이동 중앙값을 적용한 뒤 그 최댓값의 99\%에 처음 도달한 크기이다. \ref{sec:exp-model}절의 Chunk Greedy는 최소 후보 크기와 증가 간격을 8 KiB, 시작 위치 이동 간격 상한도 8 KiB로 두었다. $4864\times896$에서는 앞의 두 값을 12 KiB, 이동 간격 상한을 16 KiB로 두었다. 각각을 $w$로 나누고 소수점 아래를 버리되 최소 1행을 쓴다. 후보 길이는 $\ell\le N$이면서 $\ell<\lfloor(s_{99}+1)/w\rfloor$인 범위로 제한하였다.
 
 두 장치에서 모두 적합 자료의 최고 처리량 위치와 two-line 모델의 전환점은 달랐다. 전자는 한 요청 크기에서 처리량이 가장 높은 지점이고, 후자는 전체 요청 크기에서 예측 오차가 가장 작도록 두 직선을 이은 지점이다. 그림~\ref{fig:throughput}의 수직선과 표~\ref{tab:latency-main}의 전환점이 다른 이유이다.
 
 \Needspace{5\baselineskip}
 \section{지연 모델에서의 예산과 최적값 비교}\label{sec:appendix-selection}
 
-\textbf{입력과 예산.} \href{https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/tree/7ae557604adf67be50417f59c2c2f167def9a775}{Qwen2.5-0.5B-Instruct}(\texttt{7ae5576}, bfloat16)에 \texttt{02\_01}의 세 텍스트를 각각 입력했다. 24개 층에서 각 7개 projection의 입력으로부터 \ref*{sec:importance}절의 $v_i$를 계산해 장치당 $3\times24\times7=504$개 trace를 얻었다. 요청 비율 $f=0.1,0.2,\ldots,0.9$에 대해 $R=\lfloor fN\rfloor$로 두었다.
+\textbf{입력과 예산.} \href{https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/tree/7ae557604adf67be50417f59c2c2f167def9a775}{Qwen2.5-0.5B-Instruct}(\texttt{7ae5576}, bfloat16)에 \texttt{02\_01}의 세 텍스트를 각각 입력하였다. 24개 층에서 각 7개 projection의 입력으로부터 \ref*{sec:importance}절의 $v_i$를 계산해 장치당 $3\times24\times7=504$개 trace를 얻었다. 요청 비율 $f=0.1,0.2,\ldots,0.9$에 대해 $R=\lfloor fN\rfloor$로 두었다.
 
-\textbf{행 단위 환산.} $w=2D/1024$ KiB일 때 $x=w\ell$을 대입하면 \ref*{sec:two-line}절의 계수는 $\alpha=(a+b)w$, $\lambda=bw$이다. 단위를 µs/KiB로 두면 $(a,b)$는 노트북에서 $(0.125069,0.058754)$, Jetson에서 $(0.280310,0.044194)$이다. 실제 계산에는 \texttt{latency\_model.json}의 값을 썼다. 768 KiB를 넘는 구간에도 모델의 두 번째 직선을 연장하여 적용했다.
+\textbf{행 단위 환산.} 한 행의 크기가 $w=2D/1024$ KiB일 때 $x=w\ell$을 대입하면 \ref*{sec:two-line}절의 행당 계수는 $\alpha=(a+b)w$, $\lambda=bw$가 된다(\ref{sec:appendix-ssd}절의 µs/KiB 계수를 $1000$으로 나누어 ms 단위로 환산하며, 실제 계산에는 \texttt{latency\_model.json}의 배정밀도 값을 썼다). 768 KiB를 넘는 구간에도 모델의 두 번째 직선을 연장하여 적용하였다.
 
-타일 길이는 $\ell_0$에 $1,1.25,1.5,1.75,2$ 또는 $1/2,1/4,\ldots$를 곱한 값을 올림해 1행까지 시험했다. 중복되는 정수 길이는 한 번만 사용하였다. 표~\ref{tab:model-shapes}의 Tiles는 각 행렬에서 $B=\lceil\ell_0\rceil$인 경우이다.
+타일 길이는 $\ell_0$에 $1,1.25,1.5,1.75,2$ 또는 $1/2,1/4,\ldots$를 곱한 값을 올림해 1행까지 시험하였다. 중복되는 정수 길이는 한 번만 사용하였다. 표~\ref{tab:model-shapes}의 Tiles는 각 행렬에서 $B=\lceil\ell_0\rceil$인 경우이다.
 
 \begin{table}[htbp]
     \centering
@@ -163,17 +168,17 @@ $s_{99}$는 적합 자료의 처리량에 3점 이동 중앙값을 적용한 뒤
     \end{tabular}
 \end{table}
 
-\textbf{요청한 행 수와 실제 선택한 행 수.} Chunk Greedy는 남은 예산에 맞는 후보가 없으면 멈춘다. \texttt{selector\_results.csv}의 각 반열린 구간 $[u,v)$에 대해 $v-u$를 합하여 실제 행 수를 구했다. 장치마다 4,536건 중 2,520건에서 요청보다 적게 골랐다. 예를 들어 $4864\times896$ 행렬에서 50\%를 요청하면 $R=2432$이나 2430행이 선택되었다.
+\textbf{요청한 행 수와 실제 선택한 행 수.} Chunk Greedy는 남은 예산에 맞는 후보가 없으면 멈춘다. \texttt{selector\_results.csv}의 각 반열린 구간 $[u,v)$에 대해 $v-u$를 합하여 실제 행 수를 구하였다. 장치마다 4,536건 중 2,520건에서 요청보다 적게 골랐다. 예를 들어 $4864\times896$ 행렬에서 50\%를 요청하면 $R=2432$이나 2430행이 선택되었다.
 
 이 예에서 $q(M)/q^\star$의 분모는 여전히 2432행을 선택하는 문제의 최적값이다. 따라서 이 비율은 같은 요청에서 두 방법을 비교하는 값이며, 행 수가 다르면 100\%를 넘을 수도 있다. 실제로 아홉 예산에 걸쳐 그런 경우가 노트북에서 18건, Jetson에서 30건 있었다. 모두 $R$보다 적게 선택한 경우였다. Global DP, Tiles, Top-$R$은 항상 정확히 $R$행을 골랐다.
 
-\textbf{표와 그림의 집계.} 장치별로 \texttt{trace\_id}와 \texttt{fraction}이 같은 행끼리 연결하였다. 각 trace에서 $q(M)$을 Global DP의 $q^\star$로 나누고, 행렬 크기와 예산이 같은 trace들의 중앙값을 구했다. 따라서 표~\ref{tab:model-50}의 마지막 열은 앞 두 열의 중앙값만으로 계산할 수 없다.
+\textbf{표와 그림의 집계.} 장치별로 \texttt{trace\_id}와 \texttt{fraction}이 같은 행끼리 연결하였다. 각 trace에서 $q(M)$을 Global DP의 $q^\star$로 나누고, 행렬 크기와 예산이 같은 trace들의 중앙값을 구하였다. 따라서 표~\ref{tab:model-50}의 마지막 열은 앞 두 열의 중앙값만으로 계산할 수 없다.
 
 \textbf{잔여 구간과 시간당 중요도의 하한.} $896\times896$ 행렬에서 $R=448$일 때 $448=3\times119+91=364+84$이다. 잔여 구간이 완전 타일과 떨어져 있던 trace는 노트북에서 144개 중 127개, Jetson에서 144개 중 129개였다. 이때는 $B\ge\ell_0$여도 모든 구간이 전환점에 도달하지는 않는다. 따라서 각 trace에서 $\bigl(I(M)/I_T\bigr)\bigl(\alpha R/L(M)\bigr)$를 계산한 뒤 중앙값을 구하였다.
 
 \begin{table}[htbp]
     \centering
-    \caption{각 항, 일반 하한 및 최적값 대비 시간당 중요도의 중앙값(\%). 곱은 trace별로 먼저 계산했다.}
+    \caption{각 항, 일반 하한 및 최적값 대비 시간당 중요도의 중앙값(\%). 곱은 trace별로 먼저 계산하였다.}
     \label{tab:bound-check}
     \begin{tabular}{@{}lrrrrr@{}}
         \toprule
@@ -215,11 +220,11 @@ $R<\ell_0$이면 한 구간만 골라도 $L(M)=T(R)>\alpha R$이므로 일반 �
 \Needspace{5\baselineskip}
 \section{단일 행렬에서의 선택과 SSD 측정}\label{sec:appendix-real}
 
-\textbf{입력과 지연 함수.} 각 행렬 크기에서 저장 순서의 처음과 끝을 포함해 등간격으로 32개 trace를 뽑았다. $f=0.3,0.4,\ldots,1.0$에서 $R=\lfloor fN\rfloor$행을 요청했다. $R=N$이면 모든 방법이 미리 만든 전체 행 mask를 썼다. 다른 예산에서는 매번 mask를 다시 만들었다.
+\textbf{입력과 지연 함수.} 각 행렬 크기에서 저장 순서의 처음과 끝을 포함해 등간격으로 32개 trace를 뽑았다. $f=0.3,0.4,\ldots,1.0$에서 $R=\lfloor fN\rfloor$행을 요청하였다. $R=N$이면 모든 방법이 미리 만든 전체 행 mask를 썼다. 다른 예산에서는 매번 mask를 다시 만들었다.
 
-선택에 쓰는 지연 함수는 요청 크기별 읽기 시간의 7회 중앙값으로 정했다. 크기가 두 측정점 사이이면 선형 보간하고, 1 KiB 미만이면 1 KiB의 시간을, 768 KiB를 넘으면 768 KiB의 시간을 크기에 비례하여 환산한 값을 쓴다. 실제 읽기는 최대 768 KiB 단위로 나눈다. 이 절에서는 각 행의 길이가 $2D$바이트인 난수 파일을, \ref{sec:exp-vlm}절에서는 가중치 파일을 읽었다.
+선택에 쓰는 지연 함수는 요청 크기별 읽기 시간의 7회 중앙값으로 정하였다. 크기가 두 측정점 사이이면 선형 보간하고, 1 KiB 미만이면 1 KiB의 시간을, 768 KiB를 넘으면 768 KiB의 시간을 크기에 비례하여 환산한 값을 쓴다. 실제 읽기는 최대 768 KiB 단위로 나눈다. 이 절에서는 각 행의 길이가 $2D$바이트인 난수 파일을, \ref{sec:exp-vlm}절에서는 가중치 파일을 읽었다.
 
-\textbf{Chunk Greedy의 후보 설정.} 최소 크기와 이동 간격 상한을 각각 4--64 KiB에서 4 KiB씩 바꾸고, 증가 간격은 최소 크기와 같게 두었다. 행 단위 환산은 앞 절과 같고 후보 상한으로 768 KiB를 사용했다. 같은 행 수 조합은 한 번만 시험했다. 난수 중요도에서 $N-\lfloor 0.1N\rfloor$행을 요청하고, GPU 정렬로 1회 예열 후 30회 측정했다. 중앙값이 1.6 ms 이내인 조합 중 두 값의 합이 가장 작고, 동률이면 최소 크기가 작은 것을 택했다.
+\textbf{Chunk Greedy의 후보 설정.} 최소 크기와 이동 간격 상한을 각각 4--64 KiB에서 4 KiB씩 바꾸고, 증가 간격은 최소 크기와 같게 두었다. 행 단위 환산은 앞 절과 같고 후보 상한으로 768 KiB를 사용하였다. 같은 행 수 조합은 한 번만 시험하였다. 난수 중요도에서 $N-\lfloor 0.1N\rfloor$행을 요청하고, GPU 정렬로 1회 예열 후 30회 측정하였다. 중앙값이 1.6 ms 이내인 조합 중 두 값의 합이 가장 작고, 동률이면 최소 크기가 작은 것을 택하였다.
 
 \begin{table}[htbp]
     \centering
@@ -240,16 +245,16 @@ $R<\ell_0$이면 한 구간만 골라도 $L(M)=T(R)>\alpha R$이므로 일반 �
     \end{tabular}
 \end{table}
 
-타일 길이는 표~\ref{tab:criteria}의 $x_\ast/w$에 \ref{sec:appendix-selection}절과 같은 배수를 곱해 올림했다. 후보 길이 목록과 구간별 시간은 측정 전에 준비했다. 후보별 점수 계산, 정렬, mask 구성은 측정에 포함했다.
+타일 길이는 표~\ref{tab:criteria}의 $x_\ast/w$에 \ref{sec:appendix-selection}절과 같은 배수를 곱해 올림하였다. 후보 길이 목록과 구간별 시간은 측정 전에 준비하였다. 후보별 점수 계산, 정렬, mask 구성은 측정에 포함하였다.
 
 \FloatBarrier
-\textbf{시간 측정.} 조건별로 방법의 순서를 무작위로 섞어 3회 예열하고 30회 측정했다. 선택 시간에는 GPU 정렬을 위한 점수와 인덱스 전송이 포함된다. Tiles와 Top-$R$은 C++로 구현해 CPU에서 실행했다. 전체 시간은 CPU에 중요도 벡터가 준비된 시점부터 읽은 데이터를 CPU에 반환할 때까지이다. 읽기 요청과 버퍼를 준비하는 시간도 들어가므로 선택 시간과 읽기 시간의 합과 다를 수 있다. \ref{sec:exp-vlm}절의 프레임당 로딩 시간은 각 행렬의 선택과 SSD 읽기 시간만 합산하므로 이 준비 시간을 포함하지 않는다.
+\textbf{시간 측정.} 조건별로 방법의 순서를 무작위로 섞어 3회 예열하고 30회 측정하였다. 선택 시간에는 GPU 정렬을 위한 점수와 인덱스 전송이 포함된다. Tiles와 Top-$R$은 C++로 구현해 CPU에서 실행하였다. 전체 시간은 CPU에 중요도 벡터가 준비된 시점부터 읽은 데이터를 CPU에 반환할 때까지이다. 읽기 요청과 버퍼를 준비하는 시간도 들어가므로 선택 시간과 읽기 시간의 합과 다를 수 있다. \ref{sec:exp-vlm}절의 프레임당 로딩 시간은 각 행렬의 선택과 SSD 읽기 시간만 합산하므로 이 준비 시간을 포함하지 않는다.
 
 $896\times896$ 행렬의 50\% 예산에서 Chunk Greedy의 후보 수는 노트북 74,241개, Jetson 18,530개였다. 같은 점수를 CPU에서 정렬해도 선택한 행은 같았고, 선택 시간은 각각 4.25 ms, 1.92 ms로 GPU 정렬의 1.04 ms, 0.92 ms보다 길었다.
 
 \subsection*{행렬 크기에 따른 실행 시간의 차이}
 
-\texttt{case\_id}별로 측정한 30회의 중앙값을 \texttt{cases.csv}와 결합했다. 같은 trace와 요청 비율끼리 짝지어 Tiles의 값에서 Chunk Greedy(GPU 정렬)의 값을 뺐다. 표~\ref{tab:real-diff}는 행렬 크기마다 $32\times8=256$개 차이의 중앙값이다.
+\texttt{case\_id}별로 측정한 30회의 중앙값을 \texttt{cases.csv}와 결합하였다. 같은 trace와 요청 비율끼리 짝지어 Tiles의 값에서 Chunk Greedy(GPU 정렬)의 값을 뺐다. 표~\ref{tab:real-diff}는 행렬 크기마다 $32\times8=256$개 차이의 중앙값이다.
 
 \begin{table}[htbp]
     \centering
@@ -273,47 +278,35 @@ $896\times896$ 행렬의 50\% 예산에서 Chunk Greedy의 후보 수는 노트�
     \end{tabular}
 \end{table}
 
-두 장치와 네 가지 행렬 크기에서 읽기 시간 차이의 중앙값은 절댓값으로 최대 약 0.11 ms였다. Tiles의 선택 시간은 0.17--1.93 ms, 전체 시간은 0.17--1.86 ms 짧았다.
+두 장치와 네 가지 행렬 크기에서 읽기 시간 차이의 중앙값은 절댓값으로 최대 약 0.11 ms였다. Tiles의 선택 시간은 0.17--1.93 ms, 전체 시간은 0.17--1.86 ms 짧았다. 선택을 수행하는 조건($f<1$)별 중앙값의 범위로 보면, 행렬당 선택 시간은 Chunk Greedy가 0.17--2.62 ms, 기준 길이의 Tiles가 0.01--0.08 ms였다.
 
 \subsection*{타일 길이에 따른 선택 시간과 읽기 시간}
 
 \begin{table}[htbp]
     \centering
-    \caption{$896\times896$ 행렬의 50\% 예산에서 타일 길이별 중앙값. 기준 길이는 노트북 138행, Jetson 371행이다. 1행은 Top-$R$에 해당한다.}
+    \caption{$896\times896$ 행렬의 50\% 예산에서 타일 길이별 중앙값(보존 중요도는 \%, 시간은 ms). 기준 길이($1s$)는 노트북 138행, Jetson 371행이며 1행은 Top-$R$에 해당한다.}
     \label{tab:real-widths}
-    \setlength{\tabcolsep}{6pt}
-    \begin{tabular}{@{}lrrrrr@{}}
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{@{}l@{\hspace{1em}}rrrrr@{\hspace{1.4em}}rrrrr@{}}
         \toprule
-        장치 & $B$ (행) & 보존 중요도 (\%) & 선택 (ms) & 읽기 (ms) & 전체 (ms)\\
+        & \multicolumn{5}{c@{\hspace{1.4em}}}{노트북} & \multicolumn{5}{c@{}}{Jetson Orin Nano}\\
+        \cmidrule(r{1.4em}){2-6}\cmidrule(l){7-11}
+        배율 & $B$ & 보존 & 선택 & 읽기 & 전체 & $B$ & 보존 & 선택 & 읽기 & 전체\\
         \midrule
-        노트북 & 275 & 57.22 & 0.01 & 0.43 & 0.46 \\
-        & 240 & 57.33 & 0.01 & 0.41 & 0.45 \\
-        & 206 & 58.48 & 0.01 & 0.46 & 0.49 \\
-        & 172 & 59.57 & 0.01 & 0.42 & 0.46 \\
-        & 138 & 57.74 & 0.01 & 0.41 & 0.45 \\
-        & 69 & 60.68 & 0.01 & 0.39 & 0.43 \\
-        & 35 & 61.59 & 0.01 & 0.39 & 0.43 \\
-        & 18 & 63.02 & 0.01 & 0.43 & 0.47 \\
-        & 9 & 65.21 & 0.01 & 0.51 & 0.56 \\
-        & 5 & 67.95 & 0.02 & 0.69 & 0.73 \\
-        & 3 & 69.44 & 0.02 & 0.94 & 0.99 \\
-        & 2 & 70.72 & 0.02 & 1.24 & 1.29 \\
-        & 1 & 74.02 & 0.03 & 1.99 & 2.05 \\
-        \addlinespace[5pt]
-        Jetson & 741 & 55.48 & 0.03 & 0.53 & 0.66 \\
-        & 648 & 55.48 & 0.03 & 0.53 & 0.67 \\
-        & 556 & 55.48 & 0.03 & 0.53 & 0.66 \\
-        & 463 & 55.48 & 0.03 & 0.53 & 0.66 \\
-        & 371 & 56.01 & 0.04 & 0.62 & 0.76 \\
-        & 186 & 58.96 & 0.04 & 0.55 & 0.69 \\
-        & 93 & 59.68 & 0.04 & 0.57 & 0.72 \\
-        & 47 & 61.17 & 0.04 & 0.57 & 0.72 \\
-        & 24 & 62.21 & 0.04 & 0.58 & 0.74 \\
-        & 12 & 64.47 & 0.04 & 0.68 & 0.84 \\
-        & 6 & 67.41 & 0.05 & 0.97 & 1.14 \\
-        & 3 & 69.66 & 0.06 & 1.57 & 1.74 \\
-        & 2 & 70.74 & 0.06 & 2.03 & 2.21 \\
-        & 1 & 74.01 & 0.08 & 3.55 & 3.75 \\
+        $2s$     & 275 & 57.22 & 0.01 & 0.43 & 0.46 & 741 & 55.48 & 0.03 & 0.53 & 0.66 \\
+        $1.75s$  & 240 & 57.33 & 0.01 & 0.41 & 0.45 & 648 & 55.48 & 0.03 & 0.53 & 0.67 \\
+        $1.5s$   & 206 & 58.48 & 0.01 & 0.46 & 0.49 & 556 & 55.48 & 0.03 & 0.53 & 0.66 \\
+        $1.25s$  & 172 & 59.57 & 0.01 & 0.42 & 0.46 & 463 & 55.48 & 0.03 & 0.53 & 0.66 \\
+        $1s$     & 138 & 57.74 & 0.01 & 0.41 & 0.45 & 371 & 56.01 & 0.04 & 0.62 & 0.76 \\
+        $s/2$    &  69 & 60.68 & 0.01 & 0.39 & 0.43 & 186 & 58.96 & 0.04 & 0.55 & 0.69 \\
+        $s/2^2$  &  35 & 61.59 & 0.01 & 0.39 & 0.43 &  93 & 59.68 & 0.04 & 0.57 & 0.72 \\
+        $s/2^3$  &  18 & 63.02 & 0.01 & 0.43 & 0.47 &  47 & 61.17 & 0.04 & 0.57 & 0.72 \\
+        $s/2^4$  &   9 & 65.21 & 0.01 & 0.51 & 0.56 &  24 & 62.21 & 0.04 & 0.58 & 0.74 \\
+        $s/2^5$  &   5 & 67.95 & 0.02 & 0.69 & 0.73 &  12 & 64.47 & 0.04 & 0.68 & 0.84 \\
+        $s/2^6$  &   3 & 69.44 & 0.02 & 0.94 & 0.99 &   6 & 67.41 & 0.05 & 0.97 & 1.14 \\
+        $s/2^7$  &   2 & 70.72 & 0.02 & 1.24 & 1.29 &   3 & 69.66 & 0.06 & 1.57 & 1.74 \\
+        $s/2^8$  & --- &   --- &  --- &  --- &  --- &   2 & 70.74 & 0.06 & 2.03 & 2.21 \\
+        Top-$R$  &   1 & 74.02 & 0.03 & 1.99 & 2.05 &   1 & 74.01 & 0.08 & 3.55 & 3.75 \\
         \bottomrule
     \end{tabular}
 \end{table}
@@ -343,11 +336,11 @@ $896\times896$ 행렬의 50\% 예산에서 Chunk Greedy의 후보 수는 노트�
 \Needspace{5\baselineskip}
 \section{영상 질문 평가와 프레임당 로딩 시간}\label{sec:appendix-vlm}
 
-\textbf{영상과 문항.} \href{https://huggingface.co/datasets/lmms-lab/TempCompass/tree/c8a67d88a3bc6fd4b2f9ae2f9e112668fbe05722}{TempCompass}(\texttt{c8a67d8})의 410개 영상 중 평가용 100개를 먼저 뽑고 나머지에서 보정용 25개를 뽑았다(pandas \texttt{sample}, 두 번 모두 \texttt{random\_state=0}). 영상마다 등간격으로 32개 프레임을 추출했다. 한 프레임은 196개 토큰이다.
+\textbf{영상과 문항.} \href{https://huggingface.co/datasets/lmms-lab/TempCompass/tree/c8a67d88a3bc6fd4b2f9ae2f9e112668fbe05722}{TempCompass}(\texttt{c8a67d8})의 410개 영상 중 평가용 100개를 먼저 뽑고 나머지에서 보정용 25개를 뽑았다(pandas \texttt{sample}, 두 번 모두 \texttt{random\_state=0}). 영상마다 등간격으로 32개 프레임을 추출하였다. 한 프레임은 196개 토큰이다.
 
-\textbf{행 재배열.} \href{https://huggingface.co/llava-hf/llava-onevision-qwen2-0.5b-ov-hf/tree/74dd0bf867a4cda7950c17663794267c60cf4b40}{LLaVA-OneVision-Qwen2-0.5B}(\texttt{74dd0bf}, float16)의 언어 모델은 24개 block으로 이루어진다. 각 block의 7개 projection에서 보정 영상 800개 프레임 중 각 행이 중요도 상위 절반에 든 횟수를 세었다. Chunk Greedy와 Tiles는 횟수가 많은 행부터 저장한 순서를, Top-$R$과 Dense는 원래 순서를 사용했다.
+\textbf{행 재배열.} \href{https://huggingface.co/llava-hf/llava-onevision-qwen2-0.5b-ov-hf/tree/74dd0bf867a4cda7950c17663794267c60cf4b40}{LLaVA-OneVision-Qwen2-0.5B}(\texttt{74dd0bf}, float16)의 언어 모델은 24개 block으로 이루어진다. 각 block의 7개 projection에서 보정 영상 800개 프레임 중 각 행이 중요도 상위 절반에 든 횟수를 세었다. Chunk Greedy와 Tiles는 횟수가 많은 행부터 저장한 순서를, Top-$R$과 Dense는 원래 순서를 사용하였다.
 
-\textbf{예산 배분.} 보정 영상의 가운데 프레임 25개로 TEAL \cite{liu2025}을 수행했다. Projection $p$의 크기를 $N_p\times D_p$, 배분 비율을 $f_p$라 하면, 한 단계에서 한 projection의 $f_p$를 $0.05N_qD_q/(N_pD_p)$만큼 줄였다. 첨자 $q$는 \texttt{q\_proj}를 뜻한다. 후보마다 중요도가 큰 행을 남겼을 때 Dense의 block 출력과 생기는 $L_2$ 오차를 구하고, 오차가 가장 작은 후보를 택했다. 각 block의 입력은 Dense에서 얻었다.
+\textbf{예산 배분.} 보정 영상의 가운데 프레임 25개로 TEAL \cite{liu2025}을 수행하였다. Projection $p$의 크기를 $N_p\times D_p$, 배분 비율을 $f_p$라 하면, 한 단계에서 한 projection의 $f_p$를 $0.05N_qD_q/(N_pD_p)$만큼 줄였다. 첨자 $q$는 \texttt{q\_proj}를 뜻한다. 후보마다 중요도가 큰 행을 남겼을 때 Dense의 block 출력과 생기는 $L_2$ 오차를 구하고, 오차가 가장 작은 후보를 택하였다. 각 block의 입력은 Dense에서 얻었다.
 
 모든 block에서 가중치 수로 가중한 비율 $\sum_p f_pN_pD_p/\sum_pN_pD_p$가 요청 비율 이하가 되면 $R_p=\max(1,\lfloor f_pN_p\rfloor)$를 기록하였다. 두 장치에 같은 \texttt{budgets.csv}와 \texttt{orders.npz}를 사용하였다.
 
@@ -379,7 +372,7 @@ $896\times896$ 행렬의 50\% 예산에서 Chunk Greedy의 후보 수는 노트�
 
 정확도는 가중치를 메모리에 두고, 선택되지 않은 입력 채널을 0으로 만들어 측정하였다. 각 문항의 첫 답변 토큰에서 보기 문자에 해당하는 logit 중 가장 큰 것을 골라 정답과 비교하였다. \texttt{answers.csv}의 \texttt{correct}를 정답 100, 오답 0으로 바꾸어 평균하면 정답률이다.
 
-정답률의 95\% 신뢰구간은 391문항을 복원 추출하여 BCa bootstrap으로 계산했다(10,000회, 난수 시드 0). 표~\ref{tab:vlm-summary}에서는 같은 \texttt{question\_id}끼리 두 방법의 점수 차이를 먼저 구한 뒤 그 차이를 재표집했다. 재표집 단위는 문항이므로 같은 영상의 여러 문항 사이에 있을 수 있는 상관은 반영하지 않았다.
+정답률의 95\% 신뢰구간은 391문항을 복원 추출하여 BCa bootstrap으로 계산하였다(10,000회, 난수 시드 0). 표~\ref{tab:vlm-summary}에서는 같은 \texttt{question\_id}끼리 두 방법의 점수 차이를 먼저 구한 뒤 그 차이를 재표집하였다. 재표집 단위는 문항이므로 같은 영상의 여러 문항 사이에 있을 수 있는 상관은 반영하지 않았다.
 
 \begin{table}[htbp]
     \centering
@@ -424,7 +417,7 @@ $896\times896$ 행렬의 50\% 예산에서 Chunk Greedy의 후보 수는 노트�
     \end{tabular}
 \end{table}
 
-프레임당 시간은 평가용으로 추출한 영상 ID 목록의 첫 영상에서만 측정했다. 처음 두 프레임은 예열에 사용했다. 각 프레임을 처리하며 168개 projection마다 선택한 행과 선택 시간을 기록하고, 이후 해당 행을 SSD의 파일에서 CPU 메모리로 읽었다. Top-$R$은 CPU의 PyTorch 정렬로 실행하였다.
+프레임당 시간은 평가용으로 추출한 영상 ID 목록의 첫 영상에서만 측정하였다. 처음 두 프레임은 예열에 사용하였다. 각 프레임을 처리하며 168개 projection마다 선택한 행과 선택 시간을 기록하고, 이후 해당 행을 SSD의 파일에서 CPU 메모리로 읽었다. Top-$R$은 CPU의 PyTorch 정렬로 실행하였다.
 
 프레임 $t$에서 각 projection의 선택 시간과 읽기 시간을 각각 더한 값을 $S_t$와 $U_t$라 하면, 표~\ref{tab:vlm-full}의 세 시간은 각각 $S_t$, $U_t$, $S_t+U_t$의 30개 프레임에 대한 중앙값이다. 선택과 읽기의 중앙값을 더한 값은 로딩 시간의 중앙값과 다를 수 있다.
 
